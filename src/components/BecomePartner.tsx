@@ -84,7 +84,8 @@ export default function BecomePartner() {
 
       // 2. Send Confirmation Email
       try {
-        await fetch("/api/send-partner-email", {
+        const origin = window.location.origin;
+        const response = await fetch(`${origin}/api/send-partner-email`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ 
@@ -92,8 +93,13 @@ export default function BecomePartner() {
             name: formData.fullName 
           })
         });
-      } catch (emailErr) {
-        console.error("Email sending failed:", emailErr);
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.warn("Partner email API warning:", errorData.error);
+        }
+      } catch (emailErr: any) {
+        console.error("Partner email API critical error:", emailErr.message);
         // We don't block the success state if only the email fails
       }
 

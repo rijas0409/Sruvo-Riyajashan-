@@ -144,17 +144,24 @@ export default function EarlyAccess() {
       
       setQueuePosition(finalPosition);
 
-      // 3. Send Confirmation Email via Server-side Resend
+      // 3. Send Confirmation Email via Server-side
       try {
-        const response = await fetch("/api/send-welcome-email", {
+        const origin = window.location.origin;
+        const response = await fetch(`${origin}/api/send-welcome-email`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, name })
         });
-        const result = await response.json();
-        console.log('Email API Response:', result);
-      } catch (emailErr) {
-        console.error('Email API Error:', emailErr);
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.warn('Welcome Email API warning:', errorData.error);
+        } else {
+          const result = await response.json();
+          console.log('Welcome Email API success:', result);
+        }
+      } catch (emailErr: any) {
+        console.error('Welcome Email API critical error:', emailErr.message);
       }
 
       setStep(2); // Success state

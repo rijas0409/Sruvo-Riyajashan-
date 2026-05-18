@@ -16,7 +16,13 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.json());
 
-// Test Route to verify API is working on Vercel
+// Request logger
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+  next();
+});
+
+// Test Route to verify API is working
 app.get("/api/test", (req, res) => {
   res.json({ 
     status: "ok", 
@@ -24,8 +30,8 @@ app.get("/api/test", (req, res) => {
     env: {
       GMAIL_USER: !!process.env.GMAIL_USER,
       GMAIL_APP_PASSWORD: !!process.env.GMAIL_APP_PASSWORD,
-      NODE_ENV: process.env.NODE_ENV,
-      VERCEL: process.env.VERCEL
+      RESEND_API_KEY: !!process.env.RESEND_API_KEY,
+      NODE_ENV: process.env.NODE_ENV
     }
   });
 });
@@ -629,9 +635,6 @@ app.post("/api/send-partner-email", async (req, res) => {
 });
 
 async function startServer() {
-  // Only run this if NOT on Vercel
-  if (process.env.VERCEL) return;
-
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
