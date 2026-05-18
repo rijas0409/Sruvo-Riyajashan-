@@ -94,7 +94,7 @@ export default function EarlyAccess() {
       if (checkError) throw checkError;
 
       if (existingUser) {
-        setError('This email ID is already registered. Please contact support at noreply.sruvo@gmail.com if you need assistance.');
+        setError('This email ID is already registered. Please contact support at thesruvo@gmail.com if you need assistance.');
         setIsLoading(false);
         return;
       }
@@ -370,7 +370,9 @@ export default function EarlyAccess() {
                   </div>
 
                   {error && (
-                    <p className="text-red-500 text-sm font-medium text-center">{error}</p>
+                    <p className="text-red-500 text-sm font-medium text-center max-w-[340px] md:max-w-md mx-auto leading-relaxed text-pretty">
+                      {error}
+                    </p>
                   )}
 
                   <motion.button 
