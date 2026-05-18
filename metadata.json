@@ -1,5 +1,6 @@
 {
   "name": "Sruvo - The Future of Pet Care",
   "description": "An ethereal sanctuary for modern pet parents, combining advanced vet-verified credentials with a seamless digital ecosystem.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

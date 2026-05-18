@@ -146,8 +146,7 @@ export default function EarlyAccess() {
 
       // 3. Send Confirmation Email via Server-side
       try {
-        const origin = window.location.origin;
-        const response = await fetch(`${origin}/api/send-welcome-email`, {
+        const response = await fetch("/api/send-welcome-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, name })
@@ -155,7 +154,7 @@ export default function EarlyAccess() {
         
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          console.warn('Welcome Email API warning:', errorData.error);
+          console.warn('Welcome Email API warning:', errorData.details || errorData.error);
         } else {
           const result = await response.json();
           console.log('Welcome Email API success:', result);

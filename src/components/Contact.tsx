@@ -28,8 +28,7 @@ export default function Contact() {
     setStatus('loading');
 
     try {
-      const origin = window.location.origin;
-      const response = await fetch(`${origin}/api/contact`, {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { 
             'Content-Type': 'application/json'
@@ -49,16 +48,12 @@ export default function Contact() {
         setTimeout(() => setStatus('idle'), 5000);
       } else {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Form submission failed');
+        throw new Error(errorData.details || errorData.error || `Server responded with ${response.status}`);
       }
     } catch (error: any) {
-      console.error('Contact API Error Detail:', {
-        message: error.message,
-        name: error.name,
-        stack: error.stack
-      });
+      console.error('Contact Form Error:', error.message);
       setStatus('error');
-      setTimeout(() => setStatus('idle'), 5000);
+      setTimeout(() => setStatus('idle'), 8000);
     }
   };
 

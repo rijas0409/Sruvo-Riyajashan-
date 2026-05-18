@@ -239,8 +239,17 @@ app.post("/api/send-welcome-email", async (req, res) => {
       console.log("Email sent successfully to:", email);
       res.status(200).json({ success: true });
     } catch (err: any) {
-      console.error("Nodemailer Error:", err);
-      res.status(500).json({ error: err.message });
+      console.error("Nodemailer Error (Welcome Email):", {
+        code: err.code,
+        command: err.command,
+        response: err.response,
+        message: err.message
+      });
+      res.status(500).json({ 
+        error: "Email delivery failed", 
+        details: err.message,
+        code: err.code 
+      });
     }
   });
 
@@ -403,8 +412,17 @@ app.post("/api/send-welcome-email", async (req, res) => {
 
       res.status(200).json({ success: true });
     } catch (err: any) {
-      console.error("Contact Email Error:", err);
-      res.status(500).json({ error: err.message });
+      console.error("Contact Email Error:", {
+        code: err.code,
+        command: err.command,
+        response: err.response,
+        message: err.message
+      });
+      res.status(500).json({ 
+        error: "Failed to send message", 
+        details: err.message,
+        code: err.code
+      });
     }
 });
 
@@ -629,8 +647,17 @@ app.post("/api/send-partner-email", async (req, res) => {
       await transporter.sendMail(mailOptions);
       res.status(200).json({ success: true });
     } catch (err: any) {
-      console.error("Partner Email Error:", err);
-      res.status(500).json({ error: err.message });
+      console.error("Partner Email Error:", {
+        code: err.code,
+        command: err.command,
+        response: err.response,
+        message: err.message
+      });
+      res.status(500).json({ 
+        error: "Partner application confirmation failed", 
+        details: err.message,
+        code: err.code
+      });
     }
 });
 
