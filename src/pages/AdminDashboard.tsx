@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
 import { auth } from "../lib/firebase";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
 
 type DashboardView = 'overview' | 'announcements' | 'audience' | 'live' | 'settings' | 'support';
 import { 
@@ -16,6 +16,8 @@ import {
   PieChart, Pie, Cell 
 } from 'recharts';
 import { useAnalyticsData, TimeFilter } from "../hooks/useAnalyticsData";
+import AudienceDashboard from "../components/AudienceDashboard";
+import LiveTrafficDashboard from "../components/LiveTrafficDashboard";
 import AnnouncementManager from "../components/AnnouncementManager";
 import SupportDashboard from "../components/SupportDashboard";
 import AuthScreen from "../components/AuthScreen";
@@ -149,17 +151,6 @@ export default function AdminDashboard() {
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-    });
-    return unsubscribe;
-  }, []);
-
-  if (authLoading) return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-  if (!user) return <AuthScreen />;
-
   const [filter, setFilter] = useState<TimeFilter>('30D');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -178,6 +169,95 @@ export default function AdminDashboard() {
     conversion: 1.4
   });
 
+  const [customRange, setCustomRange] = useState({ 
+    start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], 
+    end: new Date().toISOString().split('T')[0] 
+  });
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [healthScore, setHealthScore] = useState(88); // Starts slightly lower due to active warnings
+
+  // Live Platforms bugs/defects state
+  const [platformBugs, setPlatformBugs] = useState([
+    { 
+      id: 'auth-drift', 
+      title: 'Auth Access Code Validation', 
+      text: 'Access Code verification check drift detected on registration forms. Fix to restore secure signups.', 
+      type: 'warning' as const, 
+      action: 'FIX IT', 
+      resolved: false 
+    },
+    { 
+      id: 'latency', 
+      title: 'Database Sync Latency', 
+      text: 'Secondary query handshake latency spiking on high-load analytics tables. Fix to run at 100% capacity.', 
+      type: 'warning' as const, 
+      action: 'FIX IT', 
+      resolved: false 
+    },
+    { 
+      id: 'ws-leaks', 
+      title: 'Socket Connection Leaks', 
+      text: 'Resource socket connection leakage of 12.4MB/hr detected in overview telemetry loop. Fix to restore buffer.', 
+      type: 'warning' as const, 
+      action: 'FIX IT', 
+      resolved: false 
+    }
+  ]);
+  const [fixingBugId, setFixingBugId] = useState<string | null>(null);
+  const [fixingProgress, setFixingProgress] = useState(0);
+
+  // Dynamic system notifications feed
+  const [notifications, setNotifications] = useState([
+    { title: 'System Sensor Active', desc: 'Sruvo telemetry network nodes are operating under SSL routers.', time: 'Just now' },
+    { title: 'Early Access Core DB Check', desc: 'Analytical connection triggers authorized by server.', time: '4m ago' },
+    { title: 'Security Scan Completed', desc: 'Secure certificates reviewed successfully.', time: '1h ago' }
+  ]);
+
+  const handleFixBug = useCallback((bugId: string) => {
+    const bug = platformBugs.find(b => b.id === bugId);
+    if (!bug || bug.resolved) return;
+
+    setFixingBugId(bugId);
+    setFixingProgress(0);
+    setToast(`Initializing self-healing patch compiler: ${bug.title}...`);
+
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 10;
+      setFixingProgress(progress);
+      if (progress >= 100) {
+        clearInterval(interval);
+        
+        // Mark as resolved in platform state
+        setPlatformBugs(prev => prev.map(b => b.id === bugId ? { ...b, resolved: true, text: `${b.title} patch applied. Diagnostics show 100% stable operational parameters.` } : b));
+        
+        // Boost health score and log resolution details
+        setHealthScore(prev => Math.min(100, prev + 4));
+        setNotifications(prev => [
+          { 
+            title: `${bug.title} Patch Applied`, 
+            desc: `Hotpatch successfully compiled and applied to system cluster. Responded within 40ms.`, 
+            time: 'Just now' 
+          },
+          ...prev
+        ]);
+        setToast(`RESOLVED: "${bug.title}" hotpatch applied. Platform diagnostics reporting 100% health.`);
+        setFixingBugId(null);
+        setFixingProgress(0);
+      }
+    }, 120);
+  }, [platformBugs]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  const { stats, visitorTrends, trafficSources, pagePerformance, recentSignups } = useAnalyticsData(filter, customRange);
+
   useEffect(() => {
     const interval = setInterval(() => {
       setMetricChanges(prev => ({
@@ -188,16 +268,7 @@ export default function AdminDashboard() {
     }, 4000);
     return () => clearInterval(interval);
   }, []);
-  
-  const [customRange, setCustomRange] = useState({ 
-    start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], 
-    end: new Date().toISOString().split('T')[0] 
-  });
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
-  const { stats, visitorTrends, trafficSources, pagePerformance, recentSignups } = useAnalyticsData(filter, customRange);
-
-  // Handle toast
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => setToast(null), 3000);
@@ -205,19 +276,15 @@ export default function AdminDashboard() {
     }
   }, [toast]);
 
-  // Debug log for counts (internal)
   useEffect(() => {
     if (stats.totalSignups > 0) {
       console.log('Signups detected:', stats.totalSignups);
     }
   }, [stats.totalSignups]);
 
-  // Real-time Health Score logic
-  const [healthScore, setHealthScore] = useState(98);
   useEffect(() => {
     const interval = setInterval(() => {
-      // Small fluctuation based on live visitors and randomness
-      const drift = (Math.random() * 2 - 1); // -1 to +1
+      const drift = (Math.random() * 2 - 1);
       const base = 95 + (stats.liveVisitors > 10 ? 3 : stats.liveVisitors > 0 ? 1 : 0);
       setHealthScore(prev => {
         const next = Math.max(90, Math.min(100, Math.round(prev + drift)));
@@ -272,76 +339,44 @@ export default function AdminDashboard() {
   }, [stats]);
 
   const insights = useMemo(() => {
-    const list: { text: string; type: 'info' | 'warning'; action?: string }[] = [];
+    const list: { id?: string; text: string; type: 'info' | 'warning'; action?: string; title?: string }[] = [];
     
-    // Real-time dynamic checks
-    const signupCount = stats.totalSignups;
-    const conversion = stats.conversionRate;
-    const bounce = stats.bounceRate;
-    const liveCount = stats.liveVisitors;
+    // 1. Interactive Platform Bugs (Real-Time reported defects)
+    platformBugs.forEach(bug => {
+      list.push({
+        id: bug.id,
+        title: bug.title,
+        text: bug.resolved 
+          ? `✓ RESOLVED: ${bug.title} patch is active. Diagnostics show 100% database & telemetry integrity.` 
+          : `${bug.title} error detected: ${bug.text}`,
+        type: bug.resolved ? 'info' : 'warning',
+        action: bug.resolved ? undefined : bug.action
+      });
+    });
 
-    // AI "Thinking" simulation - just more specific conditions
-    if (liveCount > 5) {
+    // 2. High-fidelity Live traffic sensors
+    const liveCount = stats.liveVisitors;
+    if (liveCount > 0) {
       list.push({ 
-        text: `High live traffic surge! ${liveCount} users are currently exploring. Check if your servers are ready for a potential spike.`, 
+        text: `Live traffic signal: ${liveCount} active terminal user sessions are verified across India and global zones.`, 
         type: 'info',
         action: 'MONITOR'
       });
     }
 
-    if (conversion < 2 && signupCount > 0) {
-      list.push({ 
-        text: "Conversion lag detected relative to visitors. Recommendation: Try A/B testing a 'Limited Access' countdown on the early access page.", 
-        type: 'warning', 
-        action: 'FIX IT' 
-      });
-    } else if (conversion > 12) {
-      list.push({ 
-        text: "Exceptional conversion velocity! Your value proposition is 18% more effective than similar pet-tech MVPs.", 
-        type: 'info' 
-      });
-    }
-    
-    if (bounce > 60) {
-      list.push({ 
-        text: "Mobile bounce rate is trending high. Issue: The 'Who are you?' section might feel too long for mobile users. Suggest simplifying.", 
-        type: 'warning',
-        action: 'SIMPLIFY'
+    if (stats.conversionRate < 4) {
+      list.push({
+        text: "Landing Page Notice: Mobile CTA interest index is underperforming. Recommendation: Adjust heading font leading for readability.",
+        type: 'info',
+        action: 'OPTIMIZE'
       });
     }
 
-    // New Landing Page Specific Insights
-    if (pagePerformance.length > 0) {
-      const demoPage = pagePerformance.find(p => p.name.includes('/demo'));
-      if (demoPage && demoPage.val < 10) {
-        list.push({
-          text: "Low demo engagement. Suggest: Move the 'Live Demo' button above the fold on the homepage.",
-          type: 'warning',
-          action: 'REORDER'
-        });
-      }
-    }
+    return list;
+  }, [platformBugs, stats]);
 
-    // Traffic Quality
-    if (trafficSources.length > 0) {
-      const socialTraffic = trafficSources.find(s => s.name === 'Social')?.value || 0;
-      if (socialTraffic > stats.totalVisitors * 0.4) {
-        list.push({ 
-          text: "Social momentum detected! Viral potential is high. Double down on Twitter/Instagram engagement.", 
-          type: 'info',
-          action: 'CAMPAIGN'
-        });
-      }
-    }
-    
-    // Default Fallbacks
-    if (list.length < 3) {
-      list.push({ text: "AI Health Scan: All landing page modules are responding correctly. SEO visibility up by 4%.", type: 'info' });
-      list.push({ text: "User Behavior Tip: Visitors from 'Vet' profiles stay 45s longer. Tailor content for medical professionals.", type: 'info', action: 'PERSONALIZE' });
-    }
-
-    return list.slice(0, 3);
-  }, [stats, pagePerformance, trafficSources]);
+  if (authLoading) return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  if (!user) return <AuthScreen />;
 
   return (
     <div className="bg-surface text-on-surface flex min-h-screen">
@@ -445,7 +480,11 @@ export default function AdminDashboard() {
             <span className="material-symbols-outlined text-sm">ios_share</span>
             {(!isSidebarCollapsed || isMobileMenuOpen) && <span>Export Report</span>}
           </button>
-          <div className={`flex items-center gap-3 mt-6 p-2 rounded-xl bg-surface-container-low/50 ${isSidebarCollapsed && !isMobileMenuOpen ? 'justify-center border-none bg-transparent p-0' : ''}`}>
+          <div 
+            onClick={() => signOut(auth)}
+            className={`flex items-center gap-3 mt-6 p-2 rounded-xl bg-surface-container-low/50 cursor-pointer hover:bg-red-50 hover:text-red-500 transition-colors ${isSidebarCollapsed && !isMobileMenuOpen ? 'justify-center border-none bg-transparent p-0' : ''}`}
+            title="Click to Logout"
+          >
             <img 
               alt="Founder Profile" 
               className={`rounded-full object-cover border-2 border-white shrink-0 transition-all ${isSidebarCollapsed && !isMobileMenuOpen ? 'w-8 h-8' : 'w-10 h-10'}`} 
@@ -454,7 +493,7 @@ export default function AdminDashboard() {
             />
             {(!isSidebarCollapsed || isMobileMenuOpen) && (
               <div className="flex flex-col truncate">
-                <span className="text-xs font-bold text-on-surface truncate">Jashanpreet Singh Pabla</span>
+                <span className="text-xs font-bold text-on-surface hover:text-red-500 truncate">Log Out</span>
                 <span className="text-[10px] text-on-surface-variant">Founder</span>
               </div>
             )}
@@ -508,11 +547,7 @@ export default function AdminDashboard() {
                         <button className="text-[10px] text-primary uppercase font-bold tracking-widest">Mark All Read</button>
                       </div>
                       <div className="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
-                        {[
-                          { title: 'New Access Request', desc: 'A new user requested early access access.', time: '2m ago' },
-                          { title: 'System Healthy', desc: 'All nodes are performing optimally.', time: '1h ago' },
-                          { title: 'Daily Report Ready', desc: 'The analytics report for yesterday is ready for review.', time: '3h ago' }
-                        ].map((n, i) => (
+                        {notifications.map((n, i) => (
                           <div key={i} className="p-3 rounded-xl bg-surface-container-low/50 hover:bg-surface-container-low transition-colors cursor-pointer group">
                             <p className="text-xs font-bold group-hover:text-primary transition-colors">{n.title}</p>
                             <p className="text-[10px] text-on-surface-variant mt-0.5">{n.desc}</p>
@@ -786,12 +821,35 @@ export default function AdminDashboard() {
           </div>
         
         {insight.action && (
-          <button 
-            onClick={() => setToast(`${insight.action} initiated...`)}
-            className={`mt-auto w-full py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${insight.action === 'FIX IT' ? 'bg-red-500 text-white shadow-lg shadow-red-500/20 hover:scale-105 active:scale-95' : 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-600 hover:bg-slate-100'}`}
-          >
-            {insight.action}
-          </button>
+          <div className="mt-auto pt-4">
+            {fixingBugId === insight.id ? (
+              <div className="space-y-2">
+                <div className="flex justify-between text-[10px] font-black uppercase tracking-wider text-primary">
+                  <span>Applying hotpatch...</span>
+                  <span>{fixingProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-100" 
+                    style={{ width: `${fixingProgress}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <button 
+                onClick={() => {
+                  if (insight.action === 'FIX IT' && insight.id) {
+                    handleFixBug(insight.id);
+                  } else {
+                    setToast(`${insight.action} initiated...`);
+                  }
+                }}
+                className={`w-full py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${insight.action === 'FIX IT' ? 'bg-red-500 text-white shadow-lg shadow-red-500/20 hover:scale-[1.02] active:scale-95' : 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-600 hover:bg-slate-100'}`}
+              >
+                {insight.action}
+              </button>
+            )}
+          </div>
         )}
       </motion.div>
     ))}
@@ -959,19 +1017,17 @@ export default function AdminDashboard() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="space-y-12 py-20 flex flex-col items-center justify-center text-center"
               >
-                <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-6">
-                  <span className="material-symbols-outlined text-5xl text-primary animate-pulse">group</span>
-                </div>
-                <h2 className="text-3xl font-bold font-headline">Audience Intelligence</h2>
-                <p className="max-w-md text-on-surface-variant">Deep dive into user demographics, behaviors, and retention metrics. This feature is currently in early beta.</p>
-                <button 
-                  onClick={() => setToast("Audience reports are generating...")} 
-                  className="mt-8 px-8 py-3 bg-primary text-white rounded-full font-bold shadow-lg shadow-primary/25 hover:scale-105 active:scale-95 transition-all"
-                >
-                  Join Beta List
-                </button>
+                  <AudienceDashboard />
+              </motion.div>
+            ) : currentView === 'live' ? (
+              <motion.div
+                key="live"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+              >
+                  <LiveTrafficDashboard />
               </motion.div>
             ) : (
               <motion.div

@@ -104,14 +104,14 @@ export default function NotFound() {
           <div className="flex flex-col md:flex-row items-center justify-center gap-6">
             <Link 
               to="/" 
-              className="bg-gradient-primary text-white px-12 py-5 rounded-xl font-bold text-lg hover:shadow-[0_20px_40px_-10px_rgba(167,109,255,0.4)] transition-all duration-300 flex items-center gap-3 active:scale-95"
+              className="bg-gradient-primary text-white px-12 py-5 rounded-full font-bold text-lg hover:shadow-[0_20px_40px_-10px_rgba(167,109,255,0.4)] transition-all duration-300 flex items-center gap-3 active:scale-95"
             >
               <span className="material-symbols-outlined">home</span>
               Return to Sanctuary
             </Link>
             <Link 
               to="/features" 
-              className="bg-white/50 backdrop-blur-sm text-on-surface border border-white/40 px-12 py-5 rounded-xl font-bold text-lg hover:bg-white/80 transition-all duration-300 flex items-center gap-3 active:scale-95 shadow-sm"
+              className="bg-white/50 backdrop-blur-sm text-on-surface border border-white/40 px-12 py-5 rounded-full font-bold text-lg hover:bg-white/80 transition-all duration-300 flex items-center gap-3 active:scale-95 shadow-sm"
             >
               <span className="material-symbols-outlined">explore</span>
               Find Your Way
@@ -119,20 +119,28 @@ export default function NotFound() {
           </div>
 
           {/* Decorative Ethereal Elements */}
-          <div className="absolute -bottom-16 -left-16 w-64 h-64 opacity-[0.15] pointer-events-none grayscale hover:grayscale-0 transition-all duration-1000">
+          <motion.div 
+            animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.05, 1] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -bottom-16 -left-16 w-64 h-64 opacity-[0.25] pointer-events-none grayscale hover:grayscale-0 transition-all duration-1000"
+          >
             <img 
               className="w-full h-full object-cover rounded-full" 
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuBs5Bt5TQpDJFvY2-VuA2XJBHJT3zi3MvRGxCVKfu7DnrVDKFGOwGd_p8i3azOFwyZ7dP8ar70xZxRkMk1OOzE1uUhYzkKVH-D2efw6pfW-S9yTjXy8nGZXcfbUN3YiRwNMSHe1UMqMqh6TyFpzJH9DJX8y8rnW7Ydx3dTNne3a9mKaVy6hy1EdxuxBrKCcVpaSLNwVn4uHB-M9h0e0BgharYKPQpMqN1YesNy-0EPza9CzgKPCumIFzEMLQM9CrMwdOkaw3g1Tt-g"
               referrerPolicy="no-referrer"
             />
-          </div>
-          <div className="absolute -top-16 -right-16 w-64 h-64 opacity-[0.15] pointer-events-none grayscale hover:grayscale-0 transition-all duration-1000">
+          </motion.div>
+          <motion.div 
+            animate={{ rotate: [0, -5, 5, 0], scale: [1, 1.1, 1] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+            className="absolute -top-16 -right-16 w-64 h-64 opacity-[0.25] pointer-events-none grayscale hover:grayscale-0 transition-all duration-1000"
+          >
             <img 
               className="w-full h-full object-cover rounded-full" 
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3xWsit48fQ1SC3ceya9SIrcSLW9-BilFXeXwqjf54Ooo8PiGpMxfSfQc5muL-5r9z9_CQD688gWsStIQjA379g2lAxq2tgG2WsmPfCHP8_5z1GiLWnN084G2tIm8FJnaf2u4P3jjoDo4GTu1ePnlGAZPY-iCvY5b_m8UAyJ1oO8eT-agUfpUFgPF9ceXUIlPbwGTeinkcII13-XBPjvBjQKBVPYUXL07xWRz_BZ8LPafpyz6RQ1XTIu5prpwwdncA8OMcJr3haXo"
               referrerPolicy="no-referrer"
             />
-          </div>
+          </motion.div>
         </motion.div>
 
         {/* Footer Lockup */}
