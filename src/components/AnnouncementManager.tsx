@@ -139,7 +139,7 @@ export default function AnnouncementManager() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Exciting New Dashboard Features!"
-                  className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none"
+                  className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none"
                 />
               </div>
 
@@ -150,7 +150,7 @@ export default function AnnouncementManager() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Describe the update in detail..."
-                  className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none resize-none"
+                  className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none resize-none"
                 />
               </div>
 
@@ -160,7 +160,7 @@ export default function AnnouncementManager() {
                   <input 
                     value={buttonText}
                     onChange={(e) => setButtonText(e.target.value)}
-                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none"
+                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none"
                   />
                 </div>
                 <div>
@@ -169,7 +169,7 @@ export default function AnnouncementManager() {
                     value={buttonLink}
                     onChange={(e) => setButtonLink(e.target.value)}
                     placeholder="https://notifypremium.com/docs"
-                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none"
+                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none"
                   />
                 </div>
               </div>
@@ -188,7 +188,7 @@ export default function AnnouncementManager() {
                     type="datetime-local"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none appearance-none"
+                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none appearance-none"
                   />
                 </div>
                 <div>
@@ -197,7 +197,7 @@ export default function AnnouncementManager() {
                     type="datetime-local"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium focus:ring-2 ring-primary/20 transition-all outline-none"
+                    className="w-full bg-[#f8f9fc] dark:bg-slate-900 border-none rounded-2xl p-5 text-slate-900 dark:text-white font-medium text-base focus:ring-2 ring-primary/20 transition-all outline-none"
                   />
                 </div>
               </div>

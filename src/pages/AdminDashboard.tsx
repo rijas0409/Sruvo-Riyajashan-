@@ -6,6 +6,8 @@
 import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
+import { auth } from "../lib/firebase";
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 
 type DashboardView = 'overview' | 'announcements' | 'audience' | 'live' | 'settings' | 'support';
 import { 
@@ -355,7 +357,9 @@ export default function TrafficDashboard() {
               <p className="text-[9px] text-slate-400 font-black uppercase tracking-[0.3em] leading-none mt-1">Ethereal</p>
             </motion.div>
           )}
-          <button 
+          <motion.button 
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
             onClick={() => {
               if (window.innerWidth < 1024) {
                 setIsMobileMenuOpen(false);
@@ -365,8 +369,13 @@ export default function TrafficDashboard() {
             }}
             className={`p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors text-slate-400 ${isSidebarCollapsed && !isMobileMenuOpen ? 'order-first' : ''}`}
           >
-            <span className="material-symbols-outlined text-2xl">{isSidebarCollapsed && !isMobileMenuOpen ? 'menu' : 'menu_open'}</span>
-          </button>
+            <motion.span 
+              animate={{ rotate: isSidebarCollapsed ? 0 : 180 }}
+              className="material-symbols-outlined text-2xl"
+            >
+              {isSidebarCollapsed && !isMobileMenuOpen ? 'menu' : 'menu_open'}
+            </motion.span>
+          </motion.button>
         </div>
 
         <nav className="flex-1 overflow-y-auto py-2">

@@ -8,7 +8,7 @@ import { useState, useEffect, lazy, Suspense } from "react";
 
 // Lazy load pages and non-essential components
 const Home = lazy(() => import("./pages/Home"));
-const TrafficDashboard = lazy(() => import("./pages/TrafficDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const PressKit = lazy(() => import("./pages/PressKit"));
 const HowItWorks = lazy(() => import("./components/HowItWorks"));
 const Features = lazy(() => import("./components/Features"));
@@ -87,17 +87,17 @@ function AppContent() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
   const isEarlyAccess = location.pathname === '/early-access';
-  const isTrafficPage = location.pathname === '/traffic';
+  const isAdminPage = location.pathname === '/admin';
   
   // Check if current route is valid
-  const validRoutes = ['/', '/how-it-works', '/features', '/for-vets', '/early-access', '/contact', '/privacy-policy', '/terms-of-service', '/become-partner', '/press-kit', '/traffic'];
+  const validRoutes = ['/', '/how-it-works', '/features', '/for-vets', '/early-access', '/contact', '/privacy-policy', '/terms-of-service', '/become-partner', '/press-kit', '/admin'];
   const isNotFound = !validRoutes.includes(location.pathname);
 
   return (
     <div className="relative min-h-screen">
       <AnnouncementBanner />
       {/* Global Background Decorations */}
-      {!isTrafficPage && !isNotFound && (
+      {!isAdminPage && !isNotFound && (
         <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
           <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px]"></div>
           <div className="absolute bottom-[10%] left-[-5%] w-[500px] h-[500px] bg-tertiary/5 rounded-full blur-[100px]"></div>
@@ -105,10 +105,10 @@ function AppContent() {
       )}
 
       {/* Global Grain Overlay */}
-      {!isTrafficPage && !isNotFound && <div className="fixed inset-0 grain-overlay z-0 pointer-events-none"></div>}
+      {!isAdminPage && !isNotFound && <div className="fixed inset-0 grain-overlay z-0 pointer-events-none"></div>}
 
       <ScrollToTop />
-      {!isEarlyAccess && !isTrafficPage && !isNotFound && (
+      {!isEarlyAccess && !isAdminPage && !isNotFound && (
         <Navbar 
           isMenuOpen={isMenuOpen}
           setIsMenuOpen={setIsMenuOpen}
@@ -126,11 +126,11 @@ function AppContent() {
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/become-partner" element={<BecomePartner />} />
           <Route path="/press-kit" element={<PressKit />} />
-          <Route path="/traffic" element={<TrafficDashboard />} />
+          <Route path="/admin" element={<AdminDashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      {!isEarlyAccess && !isTrafficPage && !isNotFound && <BottomLayout />}
+      {!isEarlyAccess && !isAdminPage && !isNotFound && <BottomLayout />}
     </div>
   );
 }

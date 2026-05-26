@@ -63,7 +63,7 @@ export default function SupportDashboard() {
           {ticket.status === 'pending' ? (
             <div className="space-y-4">
               <textarea 
-                className="w-full p-3 rounded-lg border dark:bg-slate-900"
+                className="w-full p-3 rounded-lg border dark:bg-slate-900 text-base"
                 placeholder="Write a response..."
                 value={reply[ticket.id] || ''}
                 onChange={(e) => setReply(prev => ({ ...prev, [ticket.id]: e.target.value }))}
