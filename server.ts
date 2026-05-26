@@ -61,7 +61,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
     });
 
     const mailOptions = {
-      from: `"Sruvo" <thesruvo@gmail.com>`,
+      from: `"Sruvo" <noreply.sruvo@gmail.com>`,
       sender: user,
       to: email,
       subject: "You’re In — Sruvo Early Access Confirmed",
@@ -365,7 +365,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
         }),
         // 2. Send automated response to the user
         transporter.sendMail({
-          from: `"Sruvo Support" <thesruvo@gmail.com>`,
+          from: `"Sruvo Support" <noreply.sruvo@gmail.com>`,
           to: email,
           subject: "We’ve Received Your Message — Sruvo Support",
           html: `
@@ -448,7 +448,7 @@ app.post("/api/send-partner-email", async (req, res) => {
     });
 
     const mailOptions = {
-      from: `"Sruvo" <thesruvo@gmail.com>`,
+      from: `"Sruvo" <noreply.sruvo@gmail.com>`,
       to: email,
       subject: "We’ve Received Your Veterinary Partner Application",
       html: `
