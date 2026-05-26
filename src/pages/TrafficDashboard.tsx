@@ -399,18 +399,18 @@ export default function TrafficDashboard() {
             label="Live Traffic" 
           />
           <SidebarLink 
-            active={currentView === 'settings'} 
-            collapsed={isSidebarCollapsed && !isMobileMenuOpen} 
-            onClick={() => { setCurrentView('settings'); setIsMobileMenuOpen(false); }} 
-            icon="settings" 
-            label="Settings" 
-          />
-          <SidebarLink 
             active={currentView === 'support'} 
             collapsed={isSidebarCollapsed && !isMobileMenuOpen} 
             onClick={() => { setCurrentView('support'); setIsMobileMenuOpen(false); }} 
             icon="support_agent" 
             label="Support" 
+          />
+          <SidebarLink 
+            active={currentView === 'settings'} 
+            collapsed={isSidebarCollapsed && !isMobileMenuOpen} 
+            onClick={() => { setCurrentView('settings'); setIsMobileMenuOpen(false); }} 
+            icon="settings" 
+            label="Settings" 
           />
         </nav>
         <div className="mt-auto pt-6 border-t border-surface-variant/30 px-2">
@@ -514,7 +514,7 @@ export default function TrafficDashboard() {
         </header>
 
         {/* Content Canvas */}
-        <div className="px-12 py-8 scroll-smooth">
+        <div className="px-6 md:px-12 py-8 scroll-smooth">
           <AnimatePresence mode="wait">
             {currentView === 'overview' ? (
               <motion.div
