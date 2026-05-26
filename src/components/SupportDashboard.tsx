@@ -19,10 +19,17 @@ export default function SupportDashboard() {
   const [reply, setReply] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    fetch("/api/support-tickets")
-      .then(res => res.json())
+    fetch("/api/support-tickets", { cache: "no-store" })
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to fetch tickets");
+        return res.json();
+      })
       .then(data => {
         setTickets(data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error("Fetch error:", err);
         setLoading(false);
       });
   }, []);

@@ -18,6 +18,7 @@ import {
 import { useAnalyticsData, TimeFilter } from "../hooks/useAnalyticsData";
 import AnnouncementManager from "../components/AnnouncementManager";
 import SupportDashboard from "../components/SupportDashboard";
+import AuthScreen from "../components/AuthScreen";
 
 // Memoized Sub-components for better performance
 const MetricCard = memo(({ 
@@ -144,7 +145,21 @@ const SidebarLink = memo(({
   </button>
 ));
 
-export default function TrafficDashboard() {
+export default function AdminDashboard() {
+  const [user, setUser] = useState<any>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  if (authLoading) return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  if (!user) return <AuthScreen />;
+
   const [filter, setFilter] = useState<TimeFilter>('30D');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

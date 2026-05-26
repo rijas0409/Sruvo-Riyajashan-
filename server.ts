@@ -266,6 +266,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
 
     // Save to Firestore
     try {
+      console.log("Saving support ticket to Firestore:", { name, email, subject, message });
       await db.collection("support_tickets").add({
         name,
         email,
@@ -275,6 +276,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         adminResponse: null
       });
+      console.log("Support ticket saved successfully.");
     } catch (e) {
       console.error("Firestore Error:", e);
       return res.status(500).json({ error: "Failed to save support ticket." });
