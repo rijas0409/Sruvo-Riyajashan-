@@ -2,10 +2,17 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import nodemailer from "nodemailer";
+import admin from "firebase-admin";
 import dotenv from "dotenv";
 import cors from "cors";
 
 dotenv.config();
+
+// Initialize Firebase Admin
+admin.initializeApp({
+  credential: admin.credential.applicationDefault(),
+});
+const db = admin.firestore();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -257,6 +264,22 @@ app.post("/api/send-welcome-email", async (req, res) => {
   app.post("/api/contact", async (req, res) => {
     const { name, email, subject, message } = req.body;
 
+    // Save to Firestore
+    try {
+      await db.collection("support_tickets").add({
+        name,
+        email,
+        subject,
+        message,
+        status: "pending",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        adminResponse: null
+      });
+    } catch (e) {
+      console.error("Firestore Error:", e);
+      return res.status(500).json({ error: "Failed to save support ticket." });
+    }
+
     const user = process.env.GMAIL_USER;
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
 
@@ -423,6 +446,65 @@ app.post("/api/send-welcome-email", async (req, res) => {
         details: err.message,
         code: err.code
       });
+    }
+});
+
+// Support Tickets API
+app.get("/api/support-tickets", async (req, res) => {
+    try {
+        const snapshot = await db.collection("support_tickets").orderBy("createdAt", "desc").get();
+        const tickets = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        res.json(tickets);
+    } catch (e) {
+        console.error("Fetch support tickets error:", e);
+        res.status(500).json({ error: "Failed to fetch tickets" });
+    }
+});
+
+app.post("/api/support-tickets/:id/respond", async (req, res) => {
+    const { id } = req.params;
+    const { adminResponse, email, subject, originalMessage } = req.body;
+    
+    const user = process.env.GMAIL_USER;
+    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
+    if (!user || !pass) {
+      return res.status(500).json({ error: "Gmail credentials missing" });
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    });
+
+    try {
+        // Update ticket
+        await db.collection("support_tickets").doc(id).update({
+            adminResponse,
+            status: "responded",
+            respondedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // Send email response
+        await transporter.sendMail({
+          from: `"Sruvo Support" <thesruvo@gmail.com>`,
+          to: email,
+          subject: `Re: ${subject}`,
+          html: `
+            <p>Hi,</p>
+            <p>Thank you for contacting Sruvo support. Here is the response to your inquire regarding: <b>${subject}</b></p>
+            <div style="background:#f5f5f5; padding:10px; border-radius:5px;">
+                <p><b>Original Message:</b> ${originalMessage}</p>
+                <p><b>Our Response:</b> ${adminResponse}</p>
+            </div>
+            <p>Best Regards,<br>Sruvo Support Team</p>
+          `
+        });
+
+        res.json({ success: true });
+    } catch (e) {
+        console.error("Respond to support ticket error:", e);
+        res.status(500).json({ error: "Failed to respond to ticket" });
     }
 });
 

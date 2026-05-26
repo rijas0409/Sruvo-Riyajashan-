@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
 
-type DashboardView = 'overview' | 'announcements' | 'audience' | 'settings';
+type DashboardView = 'overview' | 'announcements' | 'audience' | 'live' | 'settings' | 'support';
 import { 
   AreaChart, Area, XAxis, Tooltip, ResponsiveContainer, 
   BarChart, Bar,
@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { useAnalyticsData, TimeFilter } from "../hooks/useAnalyticsData";
 import AnnouncementManager from "../components/AnnouncementManager";
+import SupportDashboard from "../components/SupportDashboard";
 
 // Memoized Sub-components for better performance
 const MetricCard = memo(({ 
@@ -403,6 +404,13 @@ export default function TrafficDashboard() {
             onClick={() => { setCurrentView('settings'); setIsMobileMenuOpen(false); }} 
             icon="settings" 
             label="Settings" 
+          />
+          <SidebarLink 
+            active={currentView === 'support'} 
+            collapsed={isSidebarCollapsed && !isMobileMenuOpen} 
+            onClick={() => { setCurrentView('support'); setIsMobileMenuOpen(false); }} 
+            icon="support_agent" 
+            label="Support" 
           />
         </nav>
         <div className="mt-auto pt-6 border-t border-surface-variant/30 px-2">
@@ -911,6 +919,15 @@ export default function TrafficDashboard() {
                 exit={{ opacity: 0, x: -20 }}
               >
                 <AnnouncementManager />
+              </motion.div>
+            ) : currentView === 'support' ? (
+              <motion.div
+                key="support"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+              >
+                <SupportDashboard />
               </motion.div>
             ) : currentView === 'audience' ? (
               <motion.div
