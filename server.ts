@@ -5,14 +5,25 @@ import nodemailer from "nodemailer";
 import admin from "firebase-admin";
 import dotenv from "dotenv";
 import cors from "cors";
+import { readFileSync } from "fs";
 
 dotenv.config();
+
+let firebaseConfig: any = {};
+try {
+  firebaseConfig = JSON.parse(readFileSync("./firebase-applet-config.json", "utf8"));
+} catch (e) {
+  console.error("Error reading firebase-applet-config.json", e);
+}
 
 // Initialize Firebase Admin
 admin.initializeApp({
   credential: admin.credential.applicationDefault(),
+  projectId: firebaseConfig.projectId || undefined,
 });
-const db = admin.firestore();
+const db = firebaseConfig.firestoreDatabaseId 
+  ? admin.firestore(firebaseConfig.firestoreDatabaseId)
+  : admin.firestore();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
