@@ -514,19 +514,54 @@ app.post("/api/support-tickets/:id/respond", async (req, res) => {
         
         if (dbError) throw dbError;
  
-        // Send email response
+        // Send email response with a premium template
         await transporter.sendMail({
           from: `"Sruvo Support" <${user}>`,
           to: email,
-          subject: `Re: ${subject}`,
+          subject: subject.startsWith('Re:') ? subject : `Re: ${subject}`,
           html: `
-            <p>Hi,</p>
-            <p>Thank you for contacting Sruvo support. Here is the response to your inquire regarding: <b>${subject}</b></p>
-            <div style="background:#f5f5f5; padding:10px; border-radius:5px;">
-                <p><b>Original Message:</b> ${originalMessage}</p>
-                <p><b>Our Response:</b> ${adminResponse}</p>
-            </div>
-            <p>Best Regards,<br>Sruvo Support Team</p>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+  .wrapper { background-color: #f9fafc; padding: 40px 20px; }
+  .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+  .header { background: linear-gradient(135deg, #FF6A88 0%, #A76DFF 100%); padding: 30px; text-align: center; color: #fff; }
+  .body { padding: 40px; }
+  .response { font-size: 16px; color: #1a1a1a; margin-bottom: 30px; }
+  .original-msg { border-left: 3px solid #7a5cff; padding-left: 20px; color: #666; font-size: 14px; background: #fcfaff; padding: 15px; border-radius: 4px; }
+  .footer { padding: 20px; text-align: center; font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="header">
+        <h2 style="margin:0; font-size: 24px;">Support Update</h2>
+      </div>
+      <div class="body">
+        <p>Hello,</p>
+        <p>Thank you for reaching out to <b>Sruvo</b>. Our support team has reviewed your inquiry regarding "<b>${subject}</b>".</p>
+        
+        <div class="response">
+          ${adminResponse.replace(/\n/g, '<br>')}
+        </div>
+
+        <div class="original-msg">
+          <p style="margin-top:0; font-weight: 600;">Original Message:</p>
+          ${originalMessage.replace(/\n/g, '<br>')}
+        </div>
+      </div>
+      <div class="footer">
+        © 2026 Sruvo • Modern Pet Care Solutions<br>
+        This email is part of your support request thread.
+      </div>
+    </div>
+  </div>
+</body>
+</html>
           `
         });
 
