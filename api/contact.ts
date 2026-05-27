@@ -27,6 +27,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             subject,
             message,
             status: "pending",
+            conversation: [
+              {
+                sender: 'user',
+                content: message,
+                timestamp: new Date().toISOString()
+              }
+            ],
             created_at: new Date()
           }
         ]);
@@ -56,10 +63,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await Promise.all([
       // 1. Send notification to admin (thesruvo@gmail.com)
       transporter.sendMail({
-        from: `"Sruvo Alert" <${user}>`,
+        from: `"Sruvo" <${user}>`,
         to: "thesruvo@gmail.com",
         replyTo: email,
-        subject: `[NEW-SUPPORT-TICKET] ${subject}`,
+        subject: `[SUPPORT] ${subject}`,
         text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`,
         html: `
 <!DOCTYPE html>
@@ -92,7 +99,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }),
       // 2. Send automated response to user
       transporter.sendMail({
-        from: `"Sruvo Noreply" <${user}>`,
+        from: `"Sruvo" <${user}>`,
         to: email,
         subject: "We’ve Received Your Message — Sruvo Support",
         html: `

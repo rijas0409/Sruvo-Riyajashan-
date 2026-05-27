@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   status TEXT DEFAULT 'pending',
   admin_response TEXT,
   responded_at TIMESTAMPTZ,
+  conversation JSONB DEFAULT '[]', -- Added for real-time chat history
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

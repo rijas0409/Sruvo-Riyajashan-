@@ -10,6 +10,7 @@ interface Ticket {
   message: string;
   status: string;
   createdAt: string;
+  conversation?: { sender: 'user' | 'admin'; content: string; timestamp: string }[];
   adminResponse?: string;
   respondedAt?: string;
 }
@@ -18,32 +19,45 @@ export default function SupportDashboard() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<'all' | 'pending' | 'responded'>('all');
 
-  const fetchTickets = () => {
-    setLoading(true);
-    fetch("/api/support-tickets", { cache: "no-store" })
-      .then(res => res.json())
-      .then(data => {
-        setTickets(data);
-        if (data.length > 0 && !selectedTicketId) {
-          setSelectedTicketId(data[0].id);
-        }
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error("Fetch error:", err);
-        setLoading(false);
-      });
+  const fetchTickets = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    try {
+      const res = await fetch("/api/support-tickets", { cache: "no-store" });
+      const data = await res.json();
+      setTickets(data);
+      if (data.length > 0 && !selectedTicketId) {
+        setSelectedTicketId(data[0].id);
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await fetch("/api/sync-emails", { method: "POST" });
+      await fetchTickets(false);
+    } catch (err) {
+      console.error("Sync error:", err);
+    } finally {
+      setSyncing(false);
+    }
   };
 
   useEffect(() => {
     fetchTickets();
+    handleSync(); // Sync on load
     
-    // Auto-refresh every 30 seconds for "real-time" feel
-    const interval = setInterval(fetchTickets, 30000);
+    // Auto-sync every 2 minutes
+    const interval = setInterval(handleSync, 120000);
     return () => clearInterval(interval);
   }, []);
 
@@ -172,48 +186,59 @@ export default function SupportDashboard() {
                 className="flex flex-col h-full"
               >
                 {/* Scrollable Content */}
-                <div className="flex-1 overflow-y-auto p-8">
+                <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30 dark:bg-slate-900/50">
                   <div className="mb-8">
-                    <div className="flex items-center gap-3 mb-2">
-                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                         {selectedTicket.name.charAt(0)}
-                       </div>
-                       <div>
-                         <h3 className="font-bold text-xl">{selectedTicket.name}</h3>
-                         <p className="text-slate-500 text-sm">{selectedTicket.email}</p>
-                       </div>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-3">
+                         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                           {selectedTicket.name.charAt(0)}
+                         </div>
+                         <div>
+                           <h3 className="font-bold text-xl">{selectedTicket.name}</h3>
+                           <p className="text-slate-500 text-sm">{selectedTicket.email}</p>
+                         </div>
+                      </div>
+                      <motion.button 
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={handleSync}
+                        disabled={syncing}
+                        className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border dark:border-slate-700 rounded-xl text-xs font-bold shadow-sm"
+                      >
+                        <span className={`material-symbols-outlined text-sm ${syncing ? 'animate-spin' : ''}`}>sync</span>
+                        {syncing ? 'Syncing...' : 'Sync Replies'}
+                      </motion.button>
                     </div>
                     <div className="h-px bg-slate-100 dark:bg-slate-800 my-6" />
-                    <div className="space-y-4">
-                      <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Subject</label>
-                        <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{selectedTicket.subject}</p>
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Message</label>
-                        <div className="mt-2 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                          {selectedTicket.message}
-                        </div>
-                      </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Subject</label>
+                       <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{selectedTicket.subject}</p>
                     </div>
                   </div>
 
-                  {selectedTicket.status === 'responded' && (
-                    <div className="mt-8 border-t border-dashed border-slate-200 dark:border-slate-800 pt-8">
-                      <label className="text-[10px] font-bold text-green-500 uppercase tracking-widest block mb-4">Official Response Sent</label>
-                      <div className="p-6 bg-green-50/50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30 text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                        {selectedTicket.adminResponse}
+                  {/* Conversation Thread */}
+                  <div className="space-y-6">
+                    {(selectedTicket.conversation && selectedTicket.conversation.length > 0 ? selectedTicket.conversation : [
+                      { sender: 'user', content: selectedTicket.message, timestamp: selectedTicket.createdAt }
+                    ]).map((msg, idx) => (
+                      <div key={idx} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={`max-w-[80%] rounded-2xl p-4 ${
+                          msg.sender === 'admin' 
+                            ? "bg-primary text-white shadow-lg shadow-primary/20" 
+                            : "bg-white dark:bg-slate-800 border dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                        }`}>
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                          <p className={`text-[10px] mt-2 ${msg.sender === 'admin' ? 'text-white/60' : 'text-slate-400'}`}>
+                            {new Date(msg.timestamp).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' })}
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-3 text-right">
-                        Responded on {new Date(selectedTicket.respondedAt!).toLocaleString()}
-                      </p>
-                    </div>
-                  )}
+                    ))}
+                  </div>
                 </div>
 
                 {/* Reply Footer */}
-                {selectedTicket.status === 'pending' && (
-                  <div className="p-6 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800">
+                <div className="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
                     <div className="relative group">
                       <textarea
                         value={replyText}
@@ -246,8 +271,7 @@ export default function SupportDashboard() {
                     <p className="text-[10px] text-slate-400 mt-3 italic">
                       User will receive an email from noreply.sruvo@gmail.com
                     </p>
-                  </div>
-                )}
+                </div>
               </motion.div>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-12 text-center">

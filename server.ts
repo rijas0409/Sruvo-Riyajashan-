@@ -318,10 +318,10 @@ app.post("/api/send-welcome-email", async (req, res) => {
       await Promise.all([
         // 1. Send notification to admin (thesruvo@gmail.com)
         transporter.sendMail({
-          from: `"Sruvo Alert" <${user}>`,
+          from: `"Sruvo" <${user}>`,
           to: "thesruvo@gmail.com", // Dedicated admin inbox
           replyTo: email,
-          subject: `[NEW-SUPPORT-TICKET] ${subject}`,
+          subject: `[SUPPORT] ${subject}`,
           text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`,
           html: `
 <!DOCTYPE html>
@@ -456,21 +456,35 @@ app.post("/api/respond-to-ticket", async (req, res) => {
     });
 
     try {
+        const { data: ticket } = await supabase
+          .from('support_tickets')
+          .select('conversation')
+          .eq('id', id)
+          .single();
+
+        const currentConv = ticket?.conversation || [];
+        const newMessage = {
+          sender: 'admin',
+          content: adminResponse,
+          timestamp: new Date().toISOString()
+        };
+
         const { error: dbError } = await supabase
           .from('support_tickets')
           .update({
             admin_response: adminResponse,
             status: "responded",
-            responded_at: new Date()
+            responded_at: new Date(),
+            conversation: [...currentConv, newMessage]
           })
           .eq('id', id);
         
         if (dbError) throw dbError;
 
         await transporter.sendMail({
-          from: `"Sruvo Support" <${user}>`,
+          from: `"Sruvo" <${user}>`,
           to: email,
-          subject: subject.startsWith('Re:') ? subject : `Re: ${subject}`,
+          subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
           html: `
 <!DOCTYPE html>
 <html>
@@ -541,23 +555,37 @@ app.post("/api/support-tickets/:id/respond", async (req, res) => {
     });
  
     try {
+        const { data: ticket } = await supabase
+          .from('support_tickets')
+          .select('conversation')
+          .eq('id', id)
+          .single();
+
+        const currentConv = ticket?.conversation || [];
+        const newMessage = {
+          sender: 'admin',
+          content: adminResponse,
+          timestamp: new Date().toISOString()
+        };
+
         // Update ticket
         const { error: dbError } = await supabase
           .from('support_tickets')
           .update({
             admin_response: adminResponse,
             status: "responded",
-            responded_at: new Date()
+            responded_at: new Date(),
+            conversation: [...currentConv, newMessage]
           })
           .eq('id', id);
         
         if (dbError) throw dbError;
- 
+
         // Send email response with a premium template
         await transporter.sendMail({
-          from: `"Sruvo Support" <${user}>`,
+          from: `"Sruvo" <${user}>`,
           to: email,
-          subject: subject.startsWith('Re:') ? subject : `Re: ${subject}`,
+          subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
           html: `
 <!DOCTYPE html>
 <html>

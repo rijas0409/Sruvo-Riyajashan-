@@ -30,13 +30,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   try {
-    // 1. Update ticket in Supabase
+    // 1. Fetch current conversation to append
+    const { data: ticket } = await supabase
+      .from('support_tickets')
+      .select('conversation')
+      .eq('id', id)
+      .single();
+
+    const currentConv = ticket?.conversation || [];
+    const newMessage = {
+      sender: 'admin',
+      content: adminResponse,
+      timestamp: new Date().toISOString()
+    };
+
+    // 2. Update ticket in Supabase
     const { error: dbError } = await supabase
       .from('support_tickets')
       .update({
         admin_response: adminResponse,
         status: "responded",
-        responded_at: new Date()
+        responded_at: new Date(),
+        conversation: [...currentConv, newMessage]
       })
       .eq('id', id);
     
@@ -44,9 +59,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 2. Send email response
     await transporter.sendMail({
-      from: `"Sruvo Support" <${user}>`,
+      from: `"Sruvo" <${user}>`,
       to: email,
-      subject: subject.startsWith('Re:') ? subject : `Re: ${subject}`,
+      subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
       html: `
 <!DOCTYPE html>
 <html>
