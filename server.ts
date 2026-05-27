@@ -350,7 +350,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
           from: `"Sruvo" <${user}>`,
           to: "thesruvo@gmail.com", // Dedicated admin inbox
           replyTo: email,
-          subject: `[SUPPORT] ${subject}`,
+          subject: subject,
           text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`,
           html: `
 <!DOCTYPE html>
@@ -374,9 +374,6 @@ app.post("/api/send-welcome-email", async (req, res) => {
     <div class="value">${subject}</div>
     <div class="label">Message</div>
     <div class="message">${message.replace(/\n/g, '<br>')}</div>
-    <div style="margin-top: 20px;">
-      <a href="https://sruvo.vercel.app/admin" style="background: #7a5cff; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 5px;">View in Admin Panel</a>
-    </div>
   </div>
 </body>
 </html>
