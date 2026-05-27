@@ -21,7 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     await transporter.sendMail({
-      from: `"Sruvo" <${user}>`,
+      from: `"Sruvo Noreply" <${user}>`,
       to: email,
       subject: "You’re In — Sruvo Early Access Confirmed",
       html: `

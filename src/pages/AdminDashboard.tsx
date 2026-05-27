@@ -6,8 +6,8 @@
 import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
-import { auth } from "../lib/firebase";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { supabase } from "../lib/supabase";
+import AuthScreen from "../components/AuthScreen";
 
 type DashboardView = 'overview' | 'announcements' | 'audience' | 'live' | 'settings' | 'support';
 import { 
@@ -20,7 +20,6 @@ import AudienceDashboard from "../components/AudienceDashboard";
 import LiveTrafficDashboard from "../components/LiveTrafficDashboard";
 import AnnouncementManager from "../components/AnnouncementManager";
 import SupportDashboard from "../components/SupportDashboard";
-import AuthScreen from "../components/AuthScreen";
 
 // Memoized Sub-components for better performance
 const MetricCard = memo(({ 
@@ -249,11 +248,21 @@ export default function AdminDashboard() {
   }, [platformBugs]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    // Check initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
       setAuthLoading(false);
     });
-    return unsubscribe;
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const { stats, visitorTrends, trafficSources, pagePerformance, recentSignups } = useAnalyticsData(filter, customRange);
@@ -375,8 +384,13 @@ export default function AdminDashboard() {
     return list;
   }, [platformBugs, stats]);
 
-  if (authLoading) return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
-  if (!user) return <AuthScreen />;
+  const isResetting = new URLSearchParams(window.location.search).get('view') === 'resetPassword' || window.location.hash.includes('type=recovery');
+
+  if (authLoading) return <div className="flex items-center justify-center min-h-screen">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+  </div>;
+
+  if (!user || isResetting) return <AuthScreen />;
 
   return (
     <div className="bg-surface text-on-surface flex min-h-screen">
@@ -481,7 +495,7 @@ export default function AdminDashboard() {
             {(!isSidebarCollapsed || isMobileMenuOpen) && <span>Export Report</span>}
           </button>
           <div 
-            onClick={() => signOut(auth)}
+            onClick={() => supabase.auth.signOut()}
             className={`flex items-center gap-3 mt-6 p-2 rounded-xl bg-surface-container-low/50 cursor-pointer hover:bg-red-50 hover:text-red-500 transition-colors ${isSidebarCollapsed && !isMobileMenuOpen ? 'justify-center border-none bg-transparent p-0' : ''}`}
             title="Click to Logout"
           >

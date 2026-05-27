@@ -79,7 +79,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 </html>`
       }),
       transporter.sendMail({
-        from: `"Sruvo Support" <${user}>`,
+        from: `"Sruvo Noreply" <${user}>`,
         to: email,
         subject: "We’ve Received Your Message — Sruvo Support",
         html: `

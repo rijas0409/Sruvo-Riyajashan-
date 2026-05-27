@@ -2,28 +2,23 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import nodemailer from "nodemailer";
-import admin from "firebase-admin";
+import { createClient } from "@supabase/supabase-js";
+import crypto from "crypto";
 import dotenv from "dotenv";
 import cors from "cors";
 import { readFileSync } from "fs";
 
 dotenv.config();
 
-let firebaseConfig: any = {};
-try {
-  firebaseConfig = JSON.parse(readFileSync("./firebase-applet-config.json", "utf8"));
-} catch (e) {
-  console.error("Error reading firebase-applet-config.json", e);
+// Supabase Initialization
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error("Supabase credentials missing in environment vars.");
 }
 
-// Initialize Firebase Admin
-admin.initializeApp({
-  credential: admin.credential.applicationDefault(),
-  projectId: firebaseConfig.projectId || undefined,
-});
-const db = firebaseConfig.firestoreDatabaseId 
-  ? admin.firestore(firebaseConfig.firestoreDatabaseId)
-  : admin.firestore();
+const supabase = createClient(supabaseUrl || "", supabaseKey || "");
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -274,27 +269,31 @@ app.post("/api/send-welcome-email", async (req, res) => {
   // API Route for Contact Form
   app.post("/api/contact", async (req, res) => {
     const { name, email, subject, message } = req.body;
-
-    // Save to Firestore
-    try {
-      console.log("Saving support ticket to Firestore:", { name, email, subject, message });
-      await db.collection("support_tickets").add({
-        name,
-        email,
-        subject,
-        message,
-        status: "pending",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        adminResponse: null
-      });
-      console.log("Support ticket saved successfully.");
-    } catch (e) {
-      console.error("Firestore Error:", e);
-      return res.status(500).json({ error: "Failed to save support ticket." });
-    }
-
     const user = process.env.GMAIL_USER;
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
+    // Save to Supabase
+    try {
+      console.log("Saving support ticket to Supabase:", { name, email, subject, message });
+      const { error: dbError } = await supabase
+        .from('support_tickets')
+        .insert([
+          {
+            name,
+            email,
+            subject,
+            message,
+            status: "pending",
+            created_at: new Date()
+          }
+        ]);
+      
+      if (dbError) throw dbError;
+      console.log("Support ticket saved successfully.");
+    } catch (e) {
+      console.error("Supabase Error:", e);
+      // We continue even if DB fails, email is primary
+    }
 
     if (!user || !pass) {
       console.error("Gmail credentials missing for contact form. GMAIL_USER:", !!user, "GMAIL_APP_PASSWORD:", !!pass);
@@ -465,8 +464,20 @@ app.post("/api/send-welcome-email", async (req, res) => {
 // Support Tickets API
 app.get("/api/support-tickets", async (req, res) => {
     try {
-        const snapshot = await db.collection("support_tickets").orderBy("createdAt", "desc").get();
-        const tickets = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const { data, error } = await supabase
+          .from('support_tickets')
+          .select('*')
+          .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const tickets = data.map((t: any) => ({
+          ...t,
+          createdAt: t.created_at,
+          adminResponse: t.admin_response,
+          respondedAt: t.responded_at
+        }));
+        
         res.json(tickets);
     } catch (e) {
         console.error("Fetch support tickets error:", e);
@@ -480,27 +491,32 @@ app.post("/api/support-tickets/:id/respond", async (req, res) => {
     
     const user = process.env.GMAIL_USER;
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-
+ 
     if (!user || !pass) {
       return res.status(500).json({ error: "Gmail credentials missing" });
     }
-
+ 
     const transporter = nodemailer.createTransport({
       service: "gmail",
       auth: { user, pass },
     });
-
+ 
     try {
         // Update ticket
-        await db.collection("support_tickets").doc(id).update({
-            adminResponse,
+        const { error: dbError } = await supabase
+          .from('support_tickets')
+          .update({
+            admin_response: adminResponse,
             status: "responded",
-            respondedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
+            responded_at: new Date()
+          })
+          .eq('id', id);
+        
+        if (dbError) throw dbError;
+ 
         // Send email response
         await transporter.sendMail({
-          from: `"Sruvo Support" <thesruvo@gmail.com>`,
+          from: `"Sruvo Support" <${user}>`,
           to: email,
           subject: `Re: ${subject}`,
           html: `
@@ -778,153 +794,18 @@ async function startServer() {
   });
 }
 
-// API Route for Admin Password Reset
-app.post("/api/admin/forgot-password", async (req, res) => {
-    const { email } = req.body;
-    
-    if (!email) {
-        return res.status(400).json({ error: "Email is required" });
-    }
+console.log("Starting server process...");
 
-    const user = process.env.GMAIL_USER;
-    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-
-    if (!user || !pass) {
-        console.error("Gmail credentials missing for forgot password. GMAIL_USER:", !!user, "GMAIL_APP_PASSWORD:", !!pass);
-        return res.status(500).json({ error: "Server configuration error: Gmail credentials missing" });
-    }
-
-    const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: { user, pass },
+startServer().catch(err => {
+  console.error("CRITICAL: Failed to start server:", err);
+  // Try one last-ditch effort to listen to port 3000 so the proxy doesn't hang
+  try {
+    app.listen(PORT, "0.0.0.0", () => {
+       console.log("Emergency fallback listener started on port 3000");
     });
-
-    try {
-        // 1. Get user by email to ensure they exist
-        await admin.auth().getUserByEmail(email);
-
-        // 2. Generate reset link
-        const resetLink = await admin.auth().generatePasswordResetLink(email);
-
-        // 3. Send email via Nodemailer
-        await transporter.sendMail({
-            from: `"Sruvo Support" <${user}>`,
-            to: email,
-            subject: 'Reset Your Password',
-            html: `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Your Password</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-        img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
-        table { border-collapse: collapse !important; }
-        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #F8F9FD; font-family: 'Plus Jakarta Sans', sans-serif; }
-        .premium-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 8px 24px rgba(156, 81, 224, 0.2) !important; }
-        .premium-btn:hover { transform: translateY(-2px) !important; box-shadow: 0 12px 28px rgba(255, 110, 167, 0.35) !important; filter: brightness(1.03); }
-        .pillar-card { transition: transform 0.3s ease !important; }
-        .pillar-card:hover { transform: scale(1.05) !important; }
-    </style>
-</head>
-<body style="background-color: #F8F9FD; margin: 0; padding: 50px 0;">
-    <table border="0" cellpadding="0" cellspacing="0" width="100%">
-        <tr>
-            <td align="center" style="padding: 10px;">
-                <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 540px; background-color: #FFFFFF; border-radius: 32px; box-shadow: 0px 24px 50px rgba(142, 153, 185, 0.07); border: 1px solid #EEF1F8; overflow: hidden;">
-                    <tr>
-                        <td align="center" style="background: linear-gradient(180deg, #F5EEFD 0%, #FFFFFF 100%); padding: 45px 40px 12px 40px;">
-                            <img src="https://lh3.googleusercontent.com/d/1n2SgWctS5RgMjR2Uouvq-KpsqW5_ASxx" alt="Sruvo" width="120" style="display: block; max-width: 120px;" />
-                        </td>
-                    </tr>
-                    <tr>
-                        <td align="center" style="padding: 10px 40px 15px 40px;">
-                            <table border="0" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td bgcolor="#FFF0F5" style="border-radius: 100px; padding: 6px 16px; font-size: 11px; font-weight: 700; color: #FF6EA7; letter-spacing: 1px; text-transform: uppercase;">
-                                        <img src="https://cdn-icons-png.flaticon.com/512/3064/3064197.png" width="12" style="vertical-align: middle; margin-right: 5px;"> Security Recovery
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 0 45px 30px 45px; text-align: center;">
-                            <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #1E1F24; letter-spacing: -0.3px; line-height: 1.3;">Reset Your Password</h1>
-                            <p style="margin: 12px 0 0 0; font-size: 14px; font-weight: 400; color: #646E82; line-height: 1.6;">We received a request to reset the password for your administrative workspace account. Click the button below to secure your credentials and setup a new password.</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td align="center" style="padding: 5px 45px 35px 45px;">
-                            <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                                <tr>
-                                    <td align="center">
-                                        <table border="0" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td class="premium-btn" align="center" style="border-radius: 16px; background: linear-gradient(135deg, #FF6EA7 0%, #9C51E0 100%);">
-                                                    <a href="${resetLink}" target="_blank" style="display: inline-block; padding: 16px 36px; font-size: 14px; font-weight: 600; color: #FFFFFF; text-decoration: none; border-radius: 16px; letter-spacing: 0.3px;">Reset Password</a>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td bgcolor="#FAFAFD" style="padding: 22px 30px; border-top: 1px solid #EEF1F8;">
-                            <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                                <tr>
-                                    <td class="pillar-card" align="center" style="width: 33.33%;">
-                                        <table border="0" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td style="padding-right: 6px; font-size: 14px; vertical-align: middle;"><img src="https://cdn-icons-png.flaticon.com/512/825/825528.png" width="16"></td>
-                                                <td style="font-size: 11px; font-weight: 600; color: #1E1F24; letter-spacing: 0.2px;">Trusted Node</td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                    <td class="pillar-card" align="center" style="width: 33.33%;">
-                                        <table border="0" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td style="padding-right: 6px; font-size: 14px; vertical-align: middle;"><img src="https://cdn-icons-png.flaticon.com/512/481/481358.png" width="16"></td>
-                                                <td style="font-size: 11px; font-weight: 600; color: #1E1F24; letter-spacing: 0.2px;">Encrypted</td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                    <td class="pillar-card" align="center" style="width: 33.33%;">
-                                        <table border="0" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td style="padding-right: 6px; font-size: 14px; vertical-align: middle;"><img src="https://cdn-icons-png.flaticon.com/512/3059/3059530.png" width="16"></td>
-                                                <td style="font-size: 11px; font-weight: 600; color: #1E1F24; letter-spacing: 0.2px;">24/7 Support</td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
-</body>
-</html>
-            `
-        });
-
-        res.status(200).json({ success: true });
-    } catch (e) {
-        console.error("Forgot password error:", e);
-        res.status(500).json({ error: "Failed to send reset email" });
-    }
+  } catch (e) {
+    // Ignore error if already listening
+  }
 });
-
-startServer();
 
 export default app;

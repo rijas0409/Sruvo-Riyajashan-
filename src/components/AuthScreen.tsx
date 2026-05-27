@@ -1,12 +1,12 @@
 
 import React, { useState, useEffect } from "react";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import { motion, AnimatePresence } from "motion/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck, Lock, Headphones, Mail, Eye, EyeOff, Key } from "lucide-react";
 
 export default function AuthScreen() {
+    const navigate = useNavigate();
     const [view, setView] = useState<'signin' | 'signup' | 'forgotPassword' | 'resetPassword'>('signin');
     const [email, setEmail] = useState("");
     const [fullName, setFullName] = useState("");
@@ -15,7 +15,7 @@ export default function AuthScreen() {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [accessCode, setAccessCode] = useState("");
-    const [error, setError] = useState("");
+    const [error, setError] = useState<string | React.ReactNode>("");
     const [message, setMessage] = useState("");
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -28,45 +28,76 @@ export default function AuthScreen() {
                     setError("Invalid access code.");
                     return;
                 }
-                const { createUserWithEmailAndPassword, updateProfile } = await import("firebase/auth");
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(userCredential.user, { displayName: fullName });
+                const { data, error: signupError } = await supabase.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: { full_name: fullName }
+                    }
+                });
+                if (signupError) throw signupError;
+                if (data.user && data.session) {
+                    setMessage("Registration successful! You are now signed in.");
+                } else {
+                    setMessage("Registration successful! Please check your email for verification.");
+                }
             } else if (view === 'signin') {
-                await signInWithEmailAndPassword(auth, email, password);
+                const { error: signinError } = await supabase.auth.signInWithPassword({
+                    email,
+                    password,
+                });
+                if (signinError) throw signinError;
             } else if (view === 'forgotPassword') {
-                const { sendPasswordResetEmail } = await import("firebase/auth");
-                await sendPasswordResetEmail(auth, email);
-                setMessage("Password reset email sent! Please check your inbox.");
+                if (!email) {
+                    throw new Error("Please enter your email address.");
+                }
+                const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/admin?view=resetPassword`,
+                });
+                if (resetError) throw resetError;
+                setMessage("Password reset link sent! Please check your email.");
             } else if (view === 'resetPassword') {
                 if (newPassword !== confirmPassword) {
                     setError("Passwords do not match.");
                     return;
                 }
-                // Need to extract oobCode from URL
-                const urlParams = new URLSearchParams(window.location.search);
-                const oobCode = urlParams.get('oobCode');
-                if (!oobCode) {
-                    setError("Invalid reset link.");
-                    return;
-                }
-                import("firebase/auth").then(async ({ confirmPasswordReset }) => {
-                    await confirmPasswordReset(auth, oobCode, newPassword);
-                    setMessage("Password reset successfully! You can now sign in.");
-                    setView('signin');
+                const { error: updateError } = await supabase.auth.updateUser({
+                    password: newPassword
                 });
+                if (updateError) throw updateError;
+                setMessage("Password updated successfully! Redirecting to sign in...");
+                setTimeout(() => setView('signin'), 2000);
             }
         } catch (err: any) {
-            setError(err.message);
+            setError(err.message || "An unexpected error occurred");
         }
     };
 
-    // Handle reset password link detection
+    // Handle reset password link detection and session recovery
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('mode') === 'resetPassword') {
+        // Supabase sends fragments or query params depending on config
+        const viewParam = urlParams.get('view');
+        if (viewParam === 'resetPassword' || window.location.hash.includes('type=recovery')) {
             setView('resetPassword');
         }
-    }, []);
+
+        // Listen for auth state changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            if (event === 'SIGNED_IN') {
+                // If we are in reset mode, we stay here. Otherwise redirect.
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('view') !== 'resetPassword' && !window.location.hash.includes('type=recovery')) {
+                    navigate('/');
+                }
+            }
+            if (event === 'PASSWORD_RECOVERY') {
+                setView('resetPassword');
+            }
+        });
+
+        return () => subscription.unsubscribe();
+    }, [navigate]);
 
     return (
         <div className="min-h-screen bg-[#F8F9FE] flex flex-col items-center justify-center p-6 relative overflow-hidden">
