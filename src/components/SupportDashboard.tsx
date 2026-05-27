@@ -41,6 +41,10 @@ export default function SupportDashboard() {
 
   useEffect(() => {
     fetchTickets();
+    
+    // Auto-refresh every 30 seconds for "real-time" feel
+    const interval = setInterval(fetchTickets, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   const selectedTicket = tickets.find(t => t.id === selectedTicketId);
@@ -69,9 +73,13 @@ export default function SupportDashboard() {
           respondedAt: new Date().toISOString()
         } : t));
         setReplyText("");
+        // Show success briefly or just clear
+      } else {
+        alert("Failed to send response. Please try again.");
       }
     } catch (err) {
       console.error("Reply error:", err);
+      alert("An error occurred while sending the response.");
     } finally {
       setSending(false);
     }
