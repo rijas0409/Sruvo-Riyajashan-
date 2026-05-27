@@ -10,6 +10,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
 
+  // Supabase Initialization
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const { createClient } = await import("@supabase/supabase-js");
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      await supabase
+        .from('support_tickets')
+        .insert([
+          {
+            name,
+            email,
+            subject,
+            message,
+            status: "pending",
+            created_at: new Date()
+          }
+        ]);
+    } catch (e) {
+      console.error("Supabase Error in API:", e);
+    }
+  }
+
   if (!user || !pass) {
     return res.status(500).json({ error: "Gmail credentials missing" });
   }
@@ -29,55 +54,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     await Promise.all([
+      // 1. Send notification to admin (thesruvo@gmail.com)
       transporter.sendMail({
-        from: `"${name}" <${user}>`,
-        to: email,
-        envelope: { from: user, to: [user] },
+        from: `"Sruvo Alert" <${user}>`,
+        to: "thesruvo@gmail.com",
         replyTo: email,
-        subject: `[SUPPORT-REQUEST] New Contact Form: ${subject}`,
+        subject: `[NEW-SUPPORT-TICKET] ${subject}`,
         text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`,
         html: `
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  body { margin: 0; padding: 0; background: #f5f7fb; font-family: Arial, sans-serif; }
-  .wrapper { max-width: 600px; margin: auto; padding: 20px; }
-  .container { background: #ffffff; border-radius: 18px; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
-  .header { text-align: center; margin-bottom: 20px; }
-  .logo { font-size: 28px; font-weight: 800; color: #7a5cff; }
-  .card { background: #ffffff; border-radius: 14px; padding: 16px; margin-top: 15px; box-shadow: 0 6px 20px rgba(0,0,0,0.04); }
-  .message-box { background: #f9fafc; border-radius: 10px; padding: 12px; border: 1px solid #eee; font-size: 14px; color: #444; line-height: 1.5; }
-  .button { display: inline-block; margin-top: 18px; padding: 12px 20px; border-radius: 10px; background: linear-gradient(90deg, #ff7eb3, #7a5cff); color: #ffffff !important; text-decoration: none; font-size: 14px; font-weight: 600; }
+  body { font-family: sans-serif; background: #f4f4f4; padding: 20px; }
+  .card { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #ddd; }
+  .label { font-size: 12px; color: #888; margin-top: 10px; }
+  .value { font-size: 16px; font-weight: bold; color: #333; }
+  .message { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 10px; border: 1px solid #eee; }
 </style>
 </head>
 <body>
-<div class="wrapper">
-  <div class="container">
-    <div class="header">
-      <div class="logo">Sruvo</div>
-      <div style="font-size: 20px; color: #222;">New Contact Submission 📩</div>
-    </div>
-    <div class="card">
-      <div style="font-size: 12px; color: #888;">Full Name</div>
-      <div style="font-size: 14px; color: #222; font-weight: 500;">${name}</div>
-      <div style="font-size: 12px; color: #888; margin-top: 10px;">Email Address</div>
-      <div style="font-size: 14px; color: #222; font-weight: 500;">${email}</div>
-    </div>
-    <div class="card">
-      <div style="font-size: 12px; color: #888;">Message</div>
-      <div class="message-box">${message.replace(/\n/g, '<br>')}</div>
-    </div>
-    <div style="text-align:center;">
-      <a href="mailto:${email}?subject=Re: [SUPPORT-REQUEST] New Contact Form: ${subject}&body=${replyBody}" class="button">Reply to User</a>
+  <div class="card">
+    <h2 style="color: #7a5cff; margin-top: 0;">New Support Request</h2>
+    <div class="label">From</div>
+    <div class="value">${name} (${email})</div>
+    <div class="label">Subject</div>
+    <div class="value">${subject}</div>
+    <div class="label">Message</div>
+    <div class="message">${message.replace(/\n/g, '<br>')}</div>
+    <div style="margin-top: 20px;">
+      <a href="https://sruvo.vercel.app/admin" style="background: #7a5cff; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 5px;">View in Admin Panel</a>
     </div>
   </div>
-</div>
 </body>
 </html>`
       }),
+      // 2. Send automated response to user
       transporter.sendMail({
         from: `"Sruvo Noreply" <${user}>`,
         to: email,

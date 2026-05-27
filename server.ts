@@ -318,82 +318,37 @@ app.post("/api/send-welcome-email", async (req, res) => {
       await Promise.all([
         // 1. Send notification to admin (thesruvo@gmail.com)
         transporter.sendMail({
-          from: `"${name}" <${user}>`,
+          from: `"Sruvo Alert" <${user}>`,
           to: "thesruvo@gmail.com", // Dedicated admin inbox
-          envelope: {
-            from: user,
-            to: ["thesruvo@gmail.com"] 
-          },
           replyTo: email,
-          subject: `[SUPPORT-REQUEST] New Contact Form: ${subject}`,
+          subject: `[NEW-SUPPORT-TICKET] ${subject}`,
           text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`,
           html: `
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  body { margin: 0; padding: 0; background: #f5f7fb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial; }
-  .wrapper { max-width: 600px; margin: auto; padding: 20px; }
-  .container { background: linear-gradient(145deg, #ffffff, #f3f4f8); border-radius: 18px; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
-  .header { text-align: center; margin-bottom: 20px; }
-  .logo-img { width: 80px; height: auto; margin-bottom: 12px; }
-  .logo { font-size: 28px; font-weight: 800; color: #7a5cff; }
-  .logo-gradient {
-    background: linear-gradient(90deg, #ff7eb3, #7a5cff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: #7a5cff; /* Fallback for clients that don't support text-gradient */
-  }
-  .title { font-size: 20px; margin-top: 6px; color: #222; }
-  .tag { display: inline-block; margin-top: 10px; font-size: 11px; padding: 5px 12px; border-radius: 20px; background: rgba(122,92,255,0.1); color: #7a5cff; }
-  .card { background: #ffffff; border-radius: 14px; padding: 16px; margin-top: 15px; box-shadow: 0 6px 20px rgba(0,0,0,0.04); }
-  .field { margin-bottom: 12px; }
-  .label { font-size: 12px; color: #888; margin-bottom: 3px; }
-  .value { font-size: 14px; color: #222; font-weight: 500; }
-  .message-box { background: #f9fafc; border-radius: 10px; padding: 12px; border: 1px solid #eee; font-size: 14px; color: #444; line-height: 1.5; }
-  .button { display: inline-block; margin-top: 18px; padding: 12px 20px; border-radius: 10px; background: linear-gradient(90deg, #ff7eb3, #7a5cff); color: #ffffff !important; text-decoration: none; font-size: 14px; font-weight: 600; }
-  .footer { text-align: center; font-size: 11px; color: #aaa; margin-top: 20px; }
+  body { font-family: sans-serif; background: #f4f4f4; padding: 20px; }
+  .card { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #ddd; }
+  .label { font-size: 12px; color: #888; margin-top: 10px; }
+  .value { font-size: 16px; font-weight: bold; color: #333; }
+  .message { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 10px; border: 1px solid #eee; }
 </style>
 </head>
 <body>
-<div class="wrapper">
-  <div class="container">
-    <div class="header">
-      <img src="https://lh3.googleusercontent.com/d/1n2SgWctS5RgMjR2Uouvq-KpsqW5_ASxx" alt="Sruvo Logo" class="logo-img">
-      <div class="logo"><span class="logo-gradient">Sruvo</span></div>
-      <div class="title">New Contact Submission 📩</div>
-      <div class="tag">NEW REQUEST</div>
-    </div>
-    <div class="card">
-      <div class="field">
-        <div class="label">Full Name</div>
-        <div class="value">${name}</div>
-      </div>
-      <div class="field">
-        <div class="label">Email Address</div>
-        <div class="value">${email}</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="label">Message</div>
-      <div class="message-box">${message.replace(/\n/g, '<br>')}</div>
-    </div>
-    <div class="card">
-      <div class="label">Submitted At</div>
-      <div class="value">${dateTime}</div>
-    </div>
-    <div style="text-align:center;">
-      <a href="mailto:${email}?subject=Re: [SUPPORT-REQUEST] New Contact Form: ${subject}&body=${replyBody}" class="button">Reply to User</a>
+  <div class="card">
+    <h2 style="color: #7a5cff; margin-top: 0;">New Support Request</h2>
+    <div class="label">From</div>
+    <div class="value">${name} (${email})</div>
+    <div class="label">Subject</div>
+    <div class="value">${subject}</div>
+    <div class="label">Message</div>
+    <div class="message">${message.replace(/\n/g, '<br>')}</div>
+    <div style="margin-top: 20px;">
+      <a href="https://sruvo.vercel.app/admin" style="background: #7a5cff; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 5px;">View in Admin Panel</a>
     </div>
   </div>
-  <div class="footer">
-    © 2026 Sruvo • Built with care for pets & their people  
-    <br><br>
-    This email was generated automatically from the Sruvo contact form.
-  </div>
-</div>
 </body>
 </html>
         `
@@ -482,6 +437,90 @@ app.get("/api/support-tickets", async (req, res) => {
     } catch (e) {
         console.error("Fetch support tickets error:", e);
         res.status(500).json({ error: "Failed to fetch tickets" });
+    }
+});
+
+app.post("/api/respond-to-ticket", async (req, res) => {
+    const { id, adminResponse, email, subject, originalMessage } = req.body;
+    
+    const user = process.env.GMAIL_USER;
+    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
+    if (!user || !pass) {
+      return res.status(500).json({ error: "Gmail credentials missing" });
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user, pass },
+    });
+
+    try {
+        const { error: dbError } = await supabase
+          .from('support_tickets')
+          .update({
+            admin_response: adminResponse,
+            status: "responded",
+            responded_at: new Date()
+          })
+          .eq('id', id);
+        
+        if (dbError) throw dbError;
+
+        await transporter.sendMail({
+          from: `"Sruvo Support" <${user}>`,
+          to: email,
+          subject: subject.startsWith('Re:') ? subject : `Re: ${subject}`,
+          html: `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+  .wrapper { background-color: #f9fafc; padding: 40px 20px; }
+  .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+  .header { background: linear-gradient(135deg, #FF6A88 0%, #A76DFF 100%); padding: 30px; text-align: center; color: #fff; }
+  .body { padding: 40px; }
+  .response { font-size: 16px; color: #1a1a1a; margin-bottom: 30px; }
+  .original-msg { border-left: 3px solid #7a5cff; padding-left: 20px; color: #666; font-size: 14px; background: #fcfaff; padding: 15px; border-radius: 4px; }
+  .footer { padding: 20px; text-align: center; font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="header">
+        <h2 style="margin:0; font-size: 24px;">Support Update</h2>
+      </div>
+      <div class="body">
+        <p>Hello,</p>
+        <p>Thank you for reaching out to <b>Sruvo</b>. Our support team has reviewed your inquiry regarding "<b>${subject}</b>".</p>
+        
+        <div class="response">
+          ${adminResponse.replace(/\n/g, '<br>')}
+        </div>
+
+        <div class="original-msg">
+          <p style="margin-top:0; font-weight: 600;">Original Message:</p>
+          ${originalMessage.replace(/\n/g, '<br>')}
+        </div>
+      </div>
+      <div class="footer">
+        © 2026 Sruvo • Modern Pet Care Solutions<br>
+        This email is part of your support request thread.
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+          `
+        });
+
+        res.json({ success: true });
+    } catch (e) {
+        console.error("Respond error:", e);
+        res.status(500).json({ error: "Failed to respond" });
     }
 });
 

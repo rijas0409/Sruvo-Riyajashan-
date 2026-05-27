@@ -54,10 +54,11 @@ export default function SupportDashboard() {
     
     setSending(true);
     try {
-      const response = await fetch(`/api/support-tickets/${selectedTicket.id}/respond`, {
+      const response = await fetch(`/api/respond-to-ticket`, {
         method: "POST",
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
+          id: selectedTicket.id,
           adminResponse: replyText, 
           email: selectedTicket.email, 
           subject: selectedTicket.subject, 
