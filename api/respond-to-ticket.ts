@@ -7,7 +7,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { id, adminResponse, email, subject, originalMessage } = req.body;
+  const { id, adminResponse, email, subject = "No Subject", originalMessage = "" } = req.body;
   
   if (!id || !adminResponse || !email) {
     return res.status(400).json({ error: "Missing required fields" });
@@ -20,6 +20,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
   if (!user || !pass || !supabaseUrl || !supabaseKey) {
+    console.error("Vercel Config Error: Env vars missing");
     return res.status(500).json({ error: "Server configuration error (env vars missing)" });
   }
 
@@ -31,11 +32,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     // 1. Fetch current conversation to append
-    const { data: ticket } = await supabase
+    const { data: ticket, error: fetchError } = await supabase
       .from('support_tickets')
       .select('conversation')
       .eq('id', id)
       .single();
+
+    if (fetchError) {
+        console.error("Vercel Fetch Error:", fetchError);
+        return res.status(404).json({ error: "Ticket not found" });
+    }
 
     const currentConv = ticket?.conversation || [];
     const newMessage = {
@@ -61,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await transporter.sendMail({
       from: `"Sruvo" <${user}>`,
       to: email,
-      subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
+      subject: (subject || "").includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
       html: `
 <!DOCTYPE html>
 <html>

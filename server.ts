@@ -450,13 +450,14 @@ app.get("/api/support-tickets", async (req, res) => {
 });
 
 app.post("/api/respond-to-ticket", async (req, res) => {
-    const { id, adminResponse, email, subject, originalMessage } = req.body;
+    const { id, adminResponse, email, subject = "No Subject", originalMessage = "" } = req.body;
     
     const user = process.env.GMAIL_USER;
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
 
     if (!user || !pass) {
-      return res.status(500).json({ error: "Gmail credentials missing" });
+      console.error("Gmail credentials missing");
+      return res.status(500).json({ error: "Server configuration: Gmail credentials missing" });
     }
 
     const transporter = nodemailer.createTransport({
@@ -465,11 +466,16 @@ app.post("/api/respond-to-ticket", async (req, res) => {
     });
 
     try {
-        const { data: ticket } = await supabase
+        const { data: ticket, error: fetchError } = await supabase
           .from('support_tickets')
           .select('conversation')
           .eq('id', id)
           .single();
+
+        if (fetchError) {
+          console.error("Fetch ticket error:", fetchError);
+          return res.status(404).json({ error: "Ticket not found" });
+        }
 
         const currentConv = ticket?.conversation || [];
         const newMessage = {
@@ -493,7 +499,7 @@ app.post("/api/respond-to-ticket", async (req, res) => {
         await transporter.sendMail({
           from: `"Sruvo" <${user}>`,
           to: email,
-          subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
+          subject: (subject || "").includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
           html: `
 <!DOCTYPE html>
 <html>
@@ -544,107 +550,6 @@ app.post("/api/respond-to-ticket", async (req, res) => {
     } catch (e) {
         console.error("Respond error:", e);
         res.status(500).json({ error: "Failed to respond" });
-    }
-});
-
-app.post("/api/support-tickets/:id/respond", async (req, res) => {
-    const { id } = req.params;
-    const { adminResponse, email, subject, originalMessage } = req.body;
-    
-    const user = process.env.GMAIL_USER;
-    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
- 
-    if (!user || !pass) {
-      return res.status(500).json({ error: "Gmail credentials missing" });
-    }
- 
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: { user, pass },
-    });
- 
-    try {
-        const { data: ticket } = await supabase
-          .from('support_tickets')
-          .select('conversation')
-          .eq('id', id)
-          .single();
-
-        const currentConv = ticket?.conversation || [];
-        const newMessage = {
-          sender: 'admin',
-          content: adminResponse,
-          timestamp: new Date().toISOString()
-        };
-
-        // Update ticket
-        const { error: dbError } = await supabase
-          .from('support_tickets')
-          .update({
-            admin_response: adminResponse,
-            status: "responded",
-            responded_at: new Date(),
-            conversation: [...currentConv, newMessage]
-          })
-          .eq('id', id);
-        
-        if (dbError) throw dbError;
-
-        // Send email response with a premium template
-        await transporter.sendMail({
-          from: `"Sruvo" <${user}>`,
-          to: email,
-          subject: subject.includes('[SUPPORT]') ? (subject.startsWith('Re:') ? subject : `Re: ${subject}`) : `Re: [SUPPORT] ${subject}`,
-          html: `
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-  .wrapper { background-color: #f9fafc; padding: 40px 20px; }
-  .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
-  .header { background: linear-gradient(135deg, #FF6A88 0%, #A76DFF 100%); padding: 30px; text-align: center; color: #fff; }
-  .body { padding: 40px; }
-  .response { font-size: 16px; color: #1a1a1a; margin-bottom: 30px; }
-  .original-msg { border-left: 3px solid #7a5cff; padding-left: 20px; color: #666; font-size: 14px; background: #fcfaff; padding: 15px; border-radius: 4px; }
-  .footer { padding: 20px; text-align: center; font-size: 12px; color: #999; }
-</style>
-</head>
-<body>
-  <div class="wrapper">
-    <div class="container">
-      <div class="header">
-        <h2 style="margin:0; font-size: 24px;">Support Update</h2>
-      </div>
-      <div class="body">
-        <p>Hello,</p>
-        <p>Thank you for reaching out to <b>Sruvo</b>. Our support team has reviewed your inquiry regarding "<b>${subject}</b>".</p>
-        
-        <div class="response">
-          ${adminResponse.replace(/\n/g, '<br>')}
-        </div>
-
-        <div class="original-msg">
-          <p style="margin-top:0; font-weight: 600;">Original Message:</p>
-          ${originalMessage.replace(/\n/g, '<br>')}
-        </div>
-      </div>
-      <div class="footer">
-        © 2026 Sruvo • Modern Pet Care Solutions<br>
-        This email is part of your support request thread.
-      </div>
-    </div>
-  </div>
-</body>
-</html>
-          `
-        });
-
-        res.json({ success: true });
-    } catch (e) {
-        console.error("Respond to support ticket error:", e);
-        res.status(500).json({ error: "Failed to respond to ticket" });
     }
 });
 
