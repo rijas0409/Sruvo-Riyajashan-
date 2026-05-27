@@ -67,13 +67,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                   timestamp: new Date().toISOString()
                 };
                 
-                await supabase
+                let updateData: any = { 
+                    status: from === 'thesruvo@gmail.com' ? 'responded' : 'pending'
+                };
+
+                if ('conversation' in ticket) {
+                    updateData.conversation = [...currentConv, newMessage];
+                }
+                
+                const { error: syncUpdateErr } = await supabase
                   .from('support_tickets')
-                  .update({ 
-                      conversation: [...currentConv, newMessage],
-                      status: from === 'thesruvo@gmail.com' ? 'responded' : 'pending'
-                  })
+                  .update(updateData)
                   .eq('id', ticket.id);
+
+                if (syncUpdateErr && updateData.conversation) {
+                    // Fallback if conversation column fails
+                    await supabase
+                      .from('support_tickets')
+                      .update({ 
+                          status: from === 'thesruvo@gmail.com' ? 'responded' : 'pending'
+                      })
+                      .eq('id', ticket.id);
+                }
               }
             }
           }

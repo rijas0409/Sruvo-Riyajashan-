@@ -18,28 +18,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const { createClient } = await import("@supabase/supabase-js");
       const supabase = createClient(supabaseUrl, supabaseKey);
-      await supabase
-        .from('support_tickets')
-        .insert([
+      let insertData: any = {
+        name,
+        email,
+        subject,
+        message,
+        status: "pending",
+        conversation: [
           {
+            sender: 'user',
+            content: message,
+            timestamp: new Date().toISOString()
+          }
+        ],
+        created_at: new Date()
+      };
+
+      const { error: dbError } = await supabase
+        .from('support_tickets')
+        .insert([insertData]);
+        
+      if (dbError) {
+        console.error("Supabase API Error:", dbError);
+        // Fallback: try without conversation column
+        const { error: retryError } = await supabase
+          .from('support_tickets')
+          .insert([{
             name,
             email,
             subject,
             message,
             status: "pending",
-            conversation: [
-              {
-                sender: 'user',
-                content: message,
-                timestamp: new Date().toISOString()
-              }
-            ],
             created_at: new Date()
-          }
-        ]);
-    } catch (e) {
-      console.error("Supabase Error in API:", e);
+          }]);
+        
+        if (retryError) {
+          return res.status(500).json({ error: "Database error after fallback: " + retryError.message });
+        }
+      }
+    } catch (e: any) {
+      console.error("Supabase Exception in API:", e);
+      return res.status(500).json({ error: "Failed to connect to database: " + e.message });
     }
+  } else {
+    return res.status(500).json({ error: "Supabase configuration missing" });
   }
 
   if (!user || !pass) {
@@ -101,7 +123,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       transporter.sendMail({
         from: `"Sruvo" <${user}>`,
         to: email,
-        subject: "We’ve Received Your Message — Sruvo Support",
+        subject: `[SUPPORT] Re: ${subject} — We’ve Received Your Message`,
         html: `
 <!DOCTYPE html>
 <html>

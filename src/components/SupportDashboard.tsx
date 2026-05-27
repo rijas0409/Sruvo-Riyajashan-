@@ -27,14 +27,24 @@ export default function SupportDashboard() {
   const fetchTickets = async (showLoading = true) => {
     if (showLoading) setLoading(true);
     try {
+      console.log("Fetching tickets...");
       const res = await fetch("/api/support-tickets", { cache: "no-store" });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Server error: ${res.status}`);
+      }
       const data = await res.json();
+      console.log(`Fetched ${data.length} tickets`);
       setTickets(data);
       if (data.length > 0 && !selectedTicketId) {
         setSelectedTicketId(data[0].id);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Fetch error:", err);
+      // We'll show an error in the UI instead of just logging
+      if (showLoading) {
+        setTickets([]); // Clear to avoid stale data
+      }
     } finally {
       setLoading(false);
     }

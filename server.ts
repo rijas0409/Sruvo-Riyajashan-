@@ -277,31 +277,51 @@ app.post("/api/send-welcome-email", async (req, res) => {
     // Save to Supabase
     try {
       console.log("Saving support ticket to Supabase:", { name, email, subject, message });
+      let insertData: any = {
+        name,
+        email,
+        subject,
+        message,
+        status: "pending",
+        conversation: [
+          {
+            sender: 'user',
+            content: message,
+            timestamp: new Date().toISOString()
+          }
+        ],
+        created_at: new Date()
+      };
+
       const { error: dbError } = await supabase
         .from('support_tickets')
-        .insert([
-          {
+        .insert([insertData]);
+      
+      if (dbError) {
+        console.error("Supabase Insertion Error:", dbError);
+        // Fallback: retry without conversation column
+        const { error: retryError } = await supabase
+          .from('support_tickets')
+          .insert([{
             name,
             email,
             subject,
             message,
             status: "pending",
-            conversation: [
-              {
-                sender: 'user',
-                content: message,
-                timestamp: new Date().toISOString()
-              }
-            ],
             created_at: new Date()
-          }
-        ]);
-      
-      if (dbError) throw dbError;
-      console.log("Support ticket saved successfully.");
-    } catch (e) {
-      console.error("Supabase Error:", e);
-      // We continue even if DB fails, email is primary
+          }]);
+        
+        if (retryError) throw retryError;
+      } else {
+        console.log("Support ticket saved successfully.");
+      }
+    } catch (e: any) {
+      console.error("Supabase Exception:", e);
+      // Return error to user if DB is critical
+      return res.status(500).json({ 
+        error: "Failed to save support request to database. Please ensure the 'support_tickets' table exists with a 'conversation' JSONB column.",
+        details: e.message
+      });
     }
 
     if (!user || !pass) {
@@ -366,7 +386,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
         transporter.sendMail({
           from: `"Sruvo" <noreply.sruvo@gmail.com>`,
           to: email,
-          subject: "We’ve Received Your Message — Sruvo Support",
+          subject: `[SUPPORT] Re: ${subject} — We’ve Received Your Message`,
           html: `
 <!DOCTYPE html>
 <html>
@@ -470,7 +490,7 @@ app.post("/api/respond-to-ticket", async (req, res) => {
         
         const { data: ticket, error: fetchError } = await supabase
           .from('support_tickets')
-          .select('conversation')
+          .select('*')
           .eq('id', id)
           .single();
 
@@ -479,26 +499,43 @@ app.post("/api/respond-to-ticket", async (req, res) => {
           return res.status(404).json({ error: `Ticket not found (ID: ${id})` });
         }
 
-        const currentConv = ticket?.conversation || [];
-        const newMessage = {
-          sender: 'admin',
-          content: adminResponse,
-          timestamp: new Date().toISOString()
+        let updateData: any = {
+           admin_response: adminResponse,
+           status: "responded",
+           responded_at: new Date()
         };
+
+        if (ticket && 'conversation' in ticket) {
+          const currentConv = ticket.conversation || [];
+          const newMessage = {
+            sender: 'admin',
+            content: adminResponse,
+            timestamp: new Date().toISOString()
+          };
+          updateData.conversation = [...currentConv, newMessage];
+        }
 
         const { error: dbError } = await supabase
           .from('support_tickets')
-          .update({
-            admin_response: adminResponse,
-            status: "responded",
-            responded_at: new Date(),
-            conversation: [...currentConv, newMessage]
-          })
+          .update(updateData)
           .eq('id', id);
         
         if (dbError) {
            console.error("Database update error:", dbError);
-           throw new Error("Failed to update ticket status in database");
+           // Fallback if conversation column missing
+           if (updateData.conversation) {
+               const { error: retryError } = await supabase
+                 .from('support_tickets')
+                 .update({
+                   admin_response: adminResponse,
+                   status: "responded",
+                   responded_at: new Date()
+                 })
+                 .eq('id', id);
+               if (retryError) throw retryError;
+           } else {
+               throw dbError;
+           }
         }
 
         console.log(`Sending response email to ${email}...`);

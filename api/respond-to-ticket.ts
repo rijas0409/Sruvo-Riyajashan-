@@ -45,27 +45,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(404).json({ error: `Ticket not found (ID: ${id})` });
     }
 
-    const currentConv = ticket?.conversation || [];
-    const newMessage = {
-      sender: 'admin',
-      content: adminResponse,
-      timestamp: new Date().toISOString()
+    // 2. Update ticket in Supabase
+    let updateData: any = {
+      admin_response: adminResponse,
+      status: "responded",
+      responded_at: new Date()
     };
 
-    // 2. Update ticket in Supabase
+    // Only add conversation if we successfully fetched it (implies column exists)
+    if (ticket && 'conversation' in ticket) {
+      const currentConv = ticket?.conversation || [];
+      const newMessage = {
+        sender: 'admin',
+        content: adminResponse,
+        timestamp: new Date().toISOString()
+      };
+      updateData.conversation = [...currentConv, newMessage];
+    }
+
     const { error: dbError } = await supabase
       .from('support_tickets')
-      .update({
-        admin_response: adminResponse,
-        status: "responded",
-        responded_at: new Date(),
-        conversation: [...currentConv, newMessage]
-      })
+      .update(updateData)
       .eq('id', id);
     
     if (dbError) {
-        console.error("Vercel Database Error:", dbError);
-        return res.status(500).json({ error: "Failed to update database" });
+        console.error("Vercel Database Update Error:", dbError);
+        // Second fallback: if it failed, maybe because of conversation? 
+        // Although we checked existence, maybe it failed for other reasons.
+        // We TRY one more time with absolute bare minimum
+        if (updateData.conversation) {
+            const { error: retryError } = await supabase
+              .from('support_tickets')
+              .update({
+                admin_response: adminResponse,
+                status: "responded",
+                responded_at: new Date()
+              })
+              .eq('id', id);
+            
+            if (retryError) {
+                console.error("Vercel Database Retry Error:", retryError);
+                return res.status(500).json({ error: "Database update failed: " + retryError.message });
+            }
+        } else {
+            return res.status(500).json({ error: "Failed to update database: " + dbError.message });
+        }
     }
 
     // 3. Send email response
