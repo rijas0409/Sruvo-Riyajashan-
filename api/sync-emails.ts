@@ -50,31 +50,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const { data: tickets } = await supabase
             .from('support_tickets')
             .select('*')
-            .eq('email', from)
-            .ilike('subject', `%${cleanSubject}%`)
-            .limit(1);
+            .filter('subject', 'ilike', `%${cleanSubject}%`)
+            .limit(5);
 
           if (tickets && tickets.length > 0) {
-            const ticket = tickets[0];
-            const currentConv = ticket.conversation || [];
+            const ticket = tickets.find(t => t.email === from || from === 'thesruvo@gmail.com');
             
-            // Check if this message was already added (simple check by message content)
-            const isDuplicate = currentConv.some((m: any) => m.content === body);
-            
-            if (!isDuplicate) {
-              const newMessage = {
-                sender: 'user',
-                content: body,
-                timestamp: new Date().toISOString()
-              };
+            if (ticket) {
+              const currentConv = ticket.conversation || [];
+              const isDuplicate = currentConv.some((m: any) => m.content === body);
               
-              await supabase
-                .from('support_tickets')
-                .update({ 
-                    conversation: [...currentConv, newMessage],
-                    status: 'pending' // Mark as pending when user replies
-                })
-                .eq('id', ticket.id);
+              if (!isDuplicate) {
+                const newMessage = {
+                  sender: from === 'thesruvo@gmail.com' ? 'admin' : 'user',
+                  content: body,
+                  timestamp: new Date().toISOString()
+                };
+                
+                await supabase
+                  .from('support_tickets')
+                  .update({ 
+                      conversation: [...currentConv, newMessage],
+                      status: from === 'thesruvo@gmail.com' ? 'responded' : 'pending'
+                  })
+                  .eq('id', ticket.id);
+              }
             }
           }
         }

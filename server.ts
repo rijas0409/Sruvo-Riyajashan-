@@ -7,6 +7,8 @@ import crypto from "crypto";
 import dotenv from "dotenv";
 import cors from "cors";
 import { readFileSync } from "fs";
+import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
 
 dotenv.config();
 
@@ -284,6 +286,13 @@ app.post("/api/send-welcome-email", async (req, res) => {
             subject,
             message,
             status: "pending",
+            conversation: [
+              {
+                sender: 'user',
+                content: message,
+                timestamp: new Date().toISOString()
+              }
+            ],
             created_at: new Date()
           }
         ]);
@@ -355,7 +364,7 @@ app.post("/api/send-welcome-email", async (req, res) => {
         }),
         // 2. Send automated response to the user
         transporter.sendMail({
-          from: `"Sruvo Support" <noreply.sruvo@gmail.com>`,
+          from: `"Sruvo" <noreply.sruvo@gmail.com>`,
           to: email,
           subject: "We’ve Received Your Message — Sruvo Support",
           html: `
@@ -636,6 +645,88 @@ app.post("/api/support-tickets/:id/respond", async (req, res) => {
     } catch (e) {
         console.error("Respond to support ticket error:", e);
         res.status(500).json({ error: "Failed to respond to ticket" });
+    }
+});
+
+app.post("/api/sync-emails", async (req, res) => {
+    const user = process.env.GMAIL_USER;
+    const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+
+    if (!user || !pass) {
+        return res.status(500).json({ error: "Gmail credentials missing for sync" });
+    }
+
+    const client = new ImapFlow({
+        host: 'imap.gmail.com',
+        port: 993,
+        secure: true,
+        auth: { user, pass },
+        logger: false,
+    });
+
+    try {
+        await client.connect();
+        const lock = await client.getMailboxLock('INBOX');
+
+        try {
+            const searchResult = await client.search({ seen: false });
+            const messages = searchResult || [];
+            
+            for (const uid of messages) {
+                const message = await client.fetchOne(uid.toString(), { source: true });
+                if (!message || !message.source) continue;
+
+                const parsed = await simpleParser(message.source);
+                const subject = parsed.subject || '';
+                const from = parsed.from?.value[0]?.address || '';
+                const body = parsed.text || '';
+
+                if (subject.includes('[SUPPORT]')) {
+                    const cleanSubject = subject.replace('Re: ', '').replace('[SUPPORT] ', '').trim();
+                    
+                    const { data: tickets } = await supabase
+                        .from('support_tickets')
+                        .select('*')
+                        .filter('subject', 'ilike', `%${cleanSubject}%`) // Match subject first
+                        .limit(5); // Get a few candidates
+
+                    if (tickets && tickets.length > 0) {
+                        // Find the right ticket by matching either user email or checking if it's an admin reply
+                        const ticket = tickets.find(t => t.email === from || from === 'thesruvo@gmail.com');
+                        
+                        if (ticket) {
+                            const currentConv = ticket.conversation || [];
+                            const isDuplicate = currentConv.some((m: any) => m.content === body);
+                            
+                            if (!isDuplicate) {
+                                const newMessage = {
+                                    sender: from === 'thesruvo@gmail.com' ? 'admin' : 'user',
+                                    content: body,
+                                    timestamp: new Date().toISOString()
+                                };
+                                
+                                await supabase
+                                    .from('support_tickets')
+                                    .update({ 
+                                        conversation: [...currentConv, newMessage],
+                                        status: from === 'thesruvo@gmail.com' ? 'responded' : 'pending'
+                                    })
+                                    .eq('id', ticket.id);
+                            }
+                        }
+                    }
+                }
+                await client.messageFlagsAdd(uid.toString(), ['\\Seen']);
+            }
+        } finally {
+            lock.release();
+        }
+
+        await client.logout();
+        res.json({ success: true });
+    } catch (err: any) {
+        console.error("Express Sync Error:", err);
+        res.status(500).json({ error: err.message });
     }
 });
 

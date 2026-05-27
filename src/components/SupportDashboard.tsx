@@ -269,7 +269,7 @@ export default function SupportDashboard() {
                       </div>
                     </div>
                     <p className="text-[10px] text-slate-400 mt-3 italic">
-                      User will receive an email from noreply.sruvo@gmail.com
+                      User will receive an email from Sruvo (noreply.sruvo@gmail.com)
                     </p>
                 </div>
               </motion.div>
