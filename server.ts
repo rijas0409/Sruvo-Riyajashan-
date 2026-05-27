@@ -456,8 +456,8 @@ app.post("/api/respond-to-ticket", async (req, res) => {
     const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
 
     if (!user || !pass) {
-      console.error("Gmail credentials missing");
-      return res.status(500).json({ error: "Server configuration: Gmail credentials missing" });
+      console.error("Gmail credentials missing GMAIL_USER:", !!user, "GMAIL_APP_PASSWORD:", !!pass);
+      return res.status(500).json({ error: "Server config error: Gmail credentials missing or invalid" });
     }
 
     const transporter = nodemailer.createTransport({
@@ -466,6 +466,8 @@ app.post("/api/respond-to-ticket", async (req, res) => {
     });
 
     try {
+        console.log(`Responding to ticket ${id} for ${email}`);
+        
         const { data: ticket, error: fetchError } = await supabase
           .from('support_tickets')
           .select('conversation')
@@ -473,8 +475,8 @@ app.post("/api/respond-to-ticket", async (req, res) => {
           .single();
 
         if (fetchError) {
-          console.error("Fetch ticket error:", fetchError);
-          return res.status(404).json({ error: "Ticket not found" });
+          console.error("Fetch ticket error for ID", id, ":", fetchError);
+          return res.status(404).json({ error: `Ticket not found (ID: ${id})` });
         }
 
         const currentConv = ticket?.conversation || [];
@@ -494,8 +496,12 @@ app.post("/api/respond-to-ticket", async (req, res) => {
           })
           .eq('id', id);
         
-        if (dbError) throw dbError;
+        if (dbError) {
+           console.error("Database update error:", dbError);
+           throw new Error("Failed to update ticket status in database");
+        }
 
+        console.log(`Sending response email to ${email}...`);
         await transporter.sendMail({
           from: `"Sruvo" <${user}>`,
           to: email,

@@ -88,13 +88,13 @@ export default function SupportDashboard() {
           respondedAt: new Date().toISOString()
         } : t));
         setReplyText("");
-        // Show success briefly or just clear
       } else {
-        alert("Failed to send response. Please try again.");
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        alert(`Failed to send response: ${errorData.error || response.statusText}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Reply error:", err);
-      alert("An error occurred while sending the response.");
+      alert(`An error occurred: ${err.message}`);
     } finally {
       setSending(false);
     }

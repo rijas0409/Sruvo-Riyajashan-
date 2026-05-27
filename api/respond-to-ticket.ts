@@ -31,6 +31,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   try {
+    console.log(`Responding to ticket ${id} for ${email}`);
+
     // 1. Fetch current conversation to append
     const { data: ticket, error: fetchError } = await supabase
       .from('support_tickets')
@@ -39,8 +41,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .single();
 
     if (fetchError) {
-        console.error("Vercel Fetch Error:", fetchError);
-        return res.status(404).json({ error: "Ticket not found" });
+        console.error("Vercel Fetch Error for ID", id, ":", fetchError);
+        return res.status(404).json({ error: `Ticket not found (ID: ${id})` });
     }
 
     const currentConv = ticket?.conversation || [];
@@ -61,9 +63,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       .eq('id', id);
     
-    if (dbError) throw dbError;
+    if (dbError) {
+        console.error("Vercel Database Error:", dbError);
+        return res.status(500).json({ error: "Failed to update database" });
+    }
 
-    // 2. Send email response
+    // 3. Send email response
+    console.log(`Sending response email to ${email}...`);
     await transporter.sendMail({
       from: `"Sruvo" <${user}>`,
       to: email,
