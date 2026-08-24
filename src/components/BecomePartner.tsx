@@ -405,15 +405,51 @@ export default function BecomePartner() {
             >
               <button 
                 onClick={() => setIsSuccess(false)}
-                className="absolute top-6 right-6 p-2 hover:bg-surface-container-low rounded-full transition-colors"
+                className="absolute top-6 right-6 p-2 hover:bg-surface-container-low rounded-full transition-colors z-10"
               >
                 <X className="w-6 h-6 text-on-surface-variant" />
               </button>
-              <div className="w-20 h-20 bg-tertiary-container text-tertiary rounded-full flex items-center justify-center mx-auto shadow-lg">
-                <CheckCircle2 className="w-10 h-10" />
+              
+              {/* Premium Glowing Checkmark Animation */}
+              <div className="relative w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+                {/* Outer pulsing glow */}
+                <motion.div 
+                  animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.8, 0.5] }}
+                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+                  className="absolute inset-0 bg-gradient-to-tr from-[#FF6A88] to-[#A76DFF] rounded-full blur-xl"
+                />
+                
+                {/* Main gradient circle */}
+                <motion.div 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                  className="relative w-20 h-20 bg-gradient-to-tr from-[#FF6A88] to-[#A76DFF] rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(167,109,255,0.3)]"
+                >
+                  <motion.svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    strokeWidth={3} 
+                    stroke="currentColor" 
+                    className="w-10 h-10 text-white"
+                  >
+                    <motion.path 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round" 
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ delay: 0.3, duration: 0.5, ease: "easeOut" }}
+                      d="M5 13l4 4L19 7" 
+                    />
+                  </motion.svg>
+                </motion.div>
               </div>
+
               <div className="space-y-2">
-                <h2 className="text-3xl font-headline font-extrabold text-on-surface">Application Received!</h2>
+                <h2 className="text-3xl font-headline font-extrabold text-on-surface bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">
+                  Application Received!
+                </h2>
                 <p className="text-on-surface-variant leading-relaxed font-body">
                   Thank you for applying to join the Sruvo Veterinary Network. We've sent a confirmation email to your inbox. Our team will review your application within 24-48 hours.
                 </p>

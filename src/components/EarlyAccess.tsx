@@ -205,6 +205,31 @@ export default function EarlyAccess() {
     }
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0, scale: 0.92, y: 30 },
+    visible: { 
+      opacity: 1, 
+      scale: 1,
+      y: 0,
+      transition: {
+        type: "spring",
+        damping: 22,
+        stiffness: 110,
+        staggerChildren: 0.1,
+        delayChildren: 0.15
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      transition: { type: "spring", damping: 18, stiffness: 120 }
+    }
+  };
+
   return (
     <div className="font-body text-on-surface min-h-screen relative overflow-x-hidden bg-surface">
       {/* Back Button */}
@@ -398,53 +423,172 @@ export default function EarlyAccess() {
 
         {step === 2 && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
             className="text-center space-y-8 py-4"
           >
-            <section className="glass-card rounded-[2rem] p-8 md:p-12 shadow-[0_8px_48px_rgba(167,109,255,0.08)] border border-white/40">
-              <div className="relative inline-block">
-                <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full"></div>
-                <div className="relative w-24 h-24 bg-gradient-to-br from-tertiary-fixed to-tertiary rounded-full flex items-center justify-center mx-auto mb-6">
-                  <span className="material-symbols-outlined text-5xl text-white" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+            <section className="glass-card rounded-[2.5rem] p-8 md:p-14 shadow-[0_32px_64px_rgba(167,109,255,0.12)] border border-white/45 relative overflow-hidden">
+              {/* Abstract decorative top ambient glow */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-gradient-to-b from-[#A76DFF]/15 to-transparent blur-3xl pointer-events-none" />
+
+              {/* Animated Glowing Tick Circle */}
+              <motion.div 
+                variants={itemVariants}
+                className="relative w-28 h-28 mx-auto mb-8 flex items-center justify-center"
+              >
+                {/* Outer pulsing glow */}
+                <motion.div 
+                  animate={{ scale: [1, 1.18, 1], opacity: [0.5, 0.8, 0.5] }}
+                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+                  className="absolute inset-0 bg-gradient-to-tr from-[#FF6A88] to-[#A76DFF] rounded-full blur-2xl"
+                />
+                <motion.div 
+                  animate={{ scale: [1, 1.1, 1] }}
+                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut", delay: 0.2 }}
+                  className="absolute inset-0 border-2 border-[#A76DFF]/30 rounded-full"
+                />
+                
+                {/* Main animated gradient circle */}
+                <motion.div 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 180, damping: 14, delay: 0.1 }}
+                  className="relative w-22 h-22 bg-gradient-to-tr from-[#FF6A88] to-[#A76DFF] rounded-full flex items-center justify-center shadow-[0_12px_32px_rgba(167,109,255,0.35)]"
+                >
+                  <motion.svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    strokeWidth={3} 
+                    stroke="currentColor" 
+                    className="w-11 h-11 text-white"
+                  >
+                    <motion.path 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round" 
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ delay: 0.4, duration: 0.6, ease: "easeOut" }}
+                      d="M5 13l4 4L19 7" 
+                    />
+                  </motion.svg>
+                </motion.div>
+              </motion.div>
+
+              {/* Success Messages */}
+              <motion.div variants={itemVariants} className="space-y-3.5 mb-10">
+                <h2 className="text-4xl md:text-5xl font-headline font-extrabold text-on-surface tracking-tight bg-gradient-to-r from-[#FF6A88] via-[#8F6FFF] to-[#A76DFF] bg-clip-text text-transparent flex items-center justify-center gap-2">
+                  <span>You're in!</span>
+                  <span className="inline-block w-10 h-10 md:w-12 md:h-12 flex-shrink-0 rotate-[40deg] transform">
+                    <svg viewBox="0 0 64 64" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="rocketBody" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#FFFFFF" />
+                          <stop offset="100%" stopColor="#E2E8F0" />
+                        </linearGradient>
+                        <linearGradient id="rocketNose" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#FF6A88" />
+                          <stop offset="100%" stopColor="#FF4B72" />
+                        </linearGradient>
+                        <linearGradient id="rocketFins" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#A76DFF" />
+                          <stop offset="100%" stopColor="#7A3DFF" />
+                        </linearGradient>
+                        <linearGradient id="rocketFlame" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#FFA036" />
+                          <stop offset="50%" stopColor="#FF4B2B" />
+                          <stop offset="100%" stopColor="#FF4B2B" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      
+                      {/* Detailed thrust flames */}
+                      <path d="M28 44C28 44 32 58 32 62C32 58 36 44 36 44" stroke="url(#rocketFlame)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M30 44C30 44 32 52 32 55C32 52 34 44 34 44" stroke="#FFF7C2" strokeWidth="2" strokeLinecap="round" />
+
+                      {/* Left Fin */}
+                      <path d="M20 36C20 36 14 38 12 44C12 44 18 44 24 40" fill="url(#rocketFins)" />
+                      
+                      {/* Right Fin */}
+                      <path d="M44 36C44 36 50 38 52 44C52 44 46 44 40 40" fill="url(#rocketFins)" />
+
+                      {/* Rocket Body */}
+                      <path d="M32 6C38 16 40 24 40 38C40 41 38 44 32 44C26 44 24 41 24 38C24 24 26 16 32 6Z" fill="url(#rocketBody)" stroke="#CBD5E1" strokeWidth="1" />
+                      
+                      {/* Nose Cone */}
+                      <path d="M32 6C35.5 11.5 37.5 16 38.2 20H25.8C26.5 16 28.5 11.5 32 6Z" fill="url(#rocketNose)" />
+                      
+                      {/* Glass Window */}
+                      <circle cx="32" cy="28" r="4.5" fill="#38BDF8" stroke="#E2E8F0" strokeWidth="1.5" />
+                      <path d="M29.5 28C29.5 26.6 30.6 25.5 32 25.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" />
+                      
+                      {/* Bottom Rim */}
+                      <path d="M25 41H39" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                </h2>
+                <p className="text-on-surface-variant max-w-md mx-auto text-base md:text-lg leading-relaxed">
+                  Welcome to the future of ethical pet care. We've reserved your spot in line.
+                </p>
+              </motion.div>
+
+              {/* Status & Position Cards */}
+              <motion.div 
+                variants={itemVariants}
+                className="grid grid-cols-2 gap-4 md:gap-6 mb-10"
+              >
+                <div className="bg-surface-container-low/80 backdrop-blur-sm p-5 md:p-6 rounded-3xl text-center border border-[#A76DFF]/10 hover:border-[#A76DFF]/25 transition-all shadow-sm group">
+                  <span className="block text-[10px] md:text-xs font-bold font-headline text-on-surface-variant uppercase tracking-widest mb-1.5 transition-colors group-hover:text-primary">
+                    Queue Position
+                  </span>
+                  <span className="text-2xl md:text-4xl font-headline font-black bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">
+                    #{queuePosition?.toLocaleString() || '49'}
+                  </span>
                 </div>
-              </div>
-              <div className="space-y-3 mb-8">
-                <h2 className="text-4xl font-headline font-extrabold text-on-surface tracking-tighter">You're in! 🚀</h2>
-                <p className="text-on-surface-variant max-w-sm mx-auto">Welcome to the future of ethical pet care. We've reserved your spot in line.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="bg-surface-container-low p-4 md:p-6 rounded-2xl text-center">
-                  <span className="block text-[10px] md:text-xs font-label text-outline uppercase tracking-widest mb-1">Queue Position</span>
-                  <span className="text-xl md:text-3xl font-headline font-black text-primary">#{queuePosition?.toLocaleString() || '49'}</span>
+                <div className="bg-surface-container-low/80 backdrop-blur-sm p-5 md:p-6 rounded-3xl text-center border border-[#FF6A88]/10 hover:border-[#FF6A88]/25 transition-all shadow-sm group">
+                  <span className="block text-[10px] md:text-xs font-bold font-headline text-on-surface-variant uppercase tracking-widest mb-1.5 transition-colors group-hover:text-tertiary">
+                    Status
+                  </span>
+                  <span className="text-2xl md:text-4xl font-headline font-black text-primary flex items-center justify-center gap-1.5">
+                    <span className="w-3 h-3 rounded-full bg-green-500 animate-pulse inline-block"></span>
+                    Verified
+                  </span>
                 </div>
-                <div className="bg-surface-container-low p-4 md:p-6 rounded-2xl text-center">
-                  <span className="block text-[10px] md:text-xs font-label text-outline uppercase tracking-widest mb-1">Status</span>
-                  <span className="text-xl md:text-3xl font-headline font-black text-tertiary">Verified</span>
-                </div>
-              </div>
-              <div className="bg-primary/5 p-4 md:p-6 rounded-2xl border border-primary/10">
-                <label className="block text-xs font-bold text-primary uppercase tracking-widest mb-3">Your Referral Link</label>
-                <div className="flex items-center gap-2 bg-white rounded-xl p-1.5 pl-4 border border-outline-variant/20 max-w-lg mx-auto">
-                  <span className="text-xs md:text-sm text-on-surface truncate font-mono flex-1 text-left">
+              </motion.div>
+
+              {/* Referral Section */}
+              <motion.div 
+                variants={itemVariants}
+                className="bg-gradient-to-tr from-[#FF6A88]/5 via-transparent to-[#A76DFF]/5 p-4 md:p-8 rounded-3xl border border-white/30 relative overflow-hidden outline-none"
+              >
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-[#A76DFF]/10 to-transparent rounded-full blur-xl pointer-events-none" />
+                
+                <label className="block text-xs font-black text-primary uppercase tracking-widest mb-2 md:mb-3.5">Your Referral Link</label>
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl p-1 sm:p-2 border border-white/45 max-w-lg mx-auto shadow-inner outline-none focus-within:outline-none focus-within:ring-0">
+                  <span className="text-[10px] sm:text-xs md:text-sm text-on-surface truncate font-mono flex-1 text-left px-2 sm:px-3 select-all outline-none focus:outline-none">
                     {window.location.origin}{window.location.pathname}?ref={userReferralCode}
                   </span>
                   <button 
                     onClick={handleCopy}
-                    className={`${copied ? 'bg-tertiary' : 'bg-primary'} text-on-primary px-6 py-2 rounded-lg text-sm font-bold hover:opacity-90 transition-all whitespace-nowrap shrink-0 flex items-center gap-2`}
+                    className={`${copied ? 'bg-green-600 text-white' : 'bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] text-white hover:opacity-95'} px-3 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 shadow-md active:scale-95 outline-none focus:outline-none focus:ring-0`}
                   >
                     {copied ? (
                       <>
-                        <span className="material-symbols-outlined text-sm">done</span>
+                        <span className="material-symbols-outlined text-[11px] outline-none">done</span>
                         Copied
                       </>
                     ) : (
-                      'Copy'
+                      <>
+                        <span className="material-symbols-outlined text-[11px] outline-none">content_copy</span>
+                        Copy
+                      </>
                     )}
                   </button>
                 </div>
-                <p className="text-[10px] md:text-xs text-on-surface-variant mt-4">Refer friends to skip 49 spots in the queue for each referral.</p>
-              </div>
+                <p className="text-[9px] sm:text-[10px] md:text-xs text-on-surface-variant mt-3 sm:mt-4 font-medium leading-relaxed">
+                  Refer friends to skip <span className="text-[#FF6A88] font-bold">49 spots</span> in the queue for each sign-up!
+                </p>
+              </motion.div>
             </section>
           </motion.div>
         )}

@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="flex flex-col items-center md:items-start gap-4">
           <Link to="/" className="font-headline font-bold text-on-surface text-2xl">Sruvo</Link>
           <p className="text-sm leading-relaxed text-on-surface-variant max-w-xs text-center md:text-left">
-            A unified platform designed for modern pet care from discovery to lifelong management.
+            A unified ecosystem designed for modern pet care from discovery to lifelong management.
           </p>
           <div className="flex justify-center md:justify-start gap-6 mt-2">
             <a href="https://www.facebook.com/Sruvo/" target="_blank" rel="noopener noreferrer" className="text-on-surface-variant hover:text-[#1877F2] transition-colors">
