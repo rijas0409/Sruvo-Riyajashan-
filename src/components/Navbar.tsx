@@ -56,18 +56,18 @@ export default function Navbar({ isMenuOpen: propIsMenuOpen, setIsMenuOpen: prop
         <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2.5 sm:py-3 bg-white/85 backdrop-blur-xl border border-white/80 rounded-full shadow-[0_10px_35px_rgba(116,54,201,0.08)] pointer-events-auto transition-all duration-300">
           
           {/* Logo & Brand */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="relative h-9 sm:h-10 w-9 sm:w-10 rounded-full flex items-center justify-center p-0.5 transition-transform duration-300 group-hover:scale-105">
+          <Link to="/" className="flex items-center gap-2.5 sm:gap-3.5 group">
+            <div className="relative h-[19px] w-[38px] sm:h-[25px] sm:w-[49px] flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105">
               <img 
                 src="https://lh3.googleusercontent.com/d/1n2SgWctS5RgMjR2Uouvq-KpsqW5_ASxx" 
                 alt="Sruvo Logo" 
-                className="h-full w-full object-contain"
+                className="h-[52px] w-[52px] sm:h-[67px] sm:w-[67px] max-w-none shrink-0 object-contain"
                 referrerPolicy="no-referrer"
                 loading="eager"
               />
             </div>
-            <span className="text-xl sm:text-2xl font-black bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent font-headline tracking-tight">
-              sruvo
+            <span className="text-[23px] sm:text-[30px] leading-none font-bold bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent font-headline tracking-[-0.01em] translate-y-[-0.5px]">
+              Sruvo
             </span>
           </Link>
           
