@@ -35,12 +35,12 @@ export default function Home() {
             >
               Revolutionizing Pet Ownership
             </motion.span>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold font-headline leading-[1.1] mb-8 tracking-tighter">
-              The Future of <br/>
-              <span className="bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">Pet Care is Here.</span>
+            <h1 className="text-[34px] sm:text-[46px] md:text-[58px] lg:text-[70px] font-extrabold font-headline leading-[1.1] mb-8 tracking-tighter">
+              From finding them to <br/>
+              <span className="bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">caring for them.</span>
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-on-surface-variant max-w-xl mx-auto md:mx-0 mb-10 leading-relaxed">
-              Sruvo is the ethereal sanctuary for modern pet parents. We combine advanced vet-verified credentials with a seamless digital ecosystem to ensure your furry friends live their best lives.
+              Sruvo connects the entire pet journey in one unified, trusted experience from finding the right pet and accessing the right care to managing their everyday needs and health records.
             </p>
             <div className="flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start">
               <motion.button 
@@ -49,7 +49,7 @@ export default function Home() {
                 onClick={() => navigate('/early-access')}
                 className="primary-gradient text-on-primary px-8 py-4 rounded-full font-bold text-base sm:text-lg shadow-xl shadow-primary/25 min-w-[180px] sm:min-w-[200px]"
               >
-                Get Early Access
+                Join Early Access
               </motion.button>
               <motion.button 
                 whileHover={{ scale: 1.05 }}
@@ -57,7 +57,7 @@ export default function Home() {
                 onClick={() => navigate('/how-it-works')}
                 className="bg-surface-container-lowest text-on-surface px-8 py-4 rounded-full font-bold text-base sm:text-lg hover:bg-surface-container-low transition-all duration-300 min-w-[180px] sm:min-w-[200px] shadow-sm"
               >
-                Explore Platform
+                Explore Sruvo
               </motion.button>
             </div>
             
@@ -120,14 +120,14 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             className="text-center mb-20 relative z-10"
           >
-            <h2 className="text-4xl font-extrabold font-headline mb-4 tracking-tight">Ethereal Pet Management</h2>
-            <p className="text-on-surface-variant max-w-2xl mx-auto leading-relaxed">Experience a new standard of care where every detail is handled with precision and empathy.</p>
+            <h2 className="text-4xl font-extrabold font-headline mb-4 tracking-tight">Pet Care, Connected.</h2>
+            <p className="text-on-surface-variant max-w-2xl mx-auto leading-relaxed">One connected experience for discovering, caring for, and managing your pet's journey.</p>
           </motion.div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { title: "Verified Pets", desc: "Secure digital identity for your pets including health records, lineage, and behavioral assessments verified by experts.", icon: <Fingerprint className="text-primary w-8 h-8" />, color: "bg-primary-container/20" },
-              { title: "Vet Access", desc: "Instant connectivity to top-tier veterinary specialists. Real-time health monitoring and virtual consultations at your fingertips.", icon: <Stethoscope className="text-tertiary w-8 h-8" />, color: "bg-tertiary-container/20" },
-              { title: "Pet Care Simplified", desc: "An all-in-one ecosystem for scheduling, nutritional planning, and lifestyle management designed for busy pet owners.", icon: <Sparkles className="text-secondary w-8 h-8" />, color: "bg-secondary-container/20" }
+              { title: "Verified Pets", desc: "Find pets through trusted and verified sources, with transparency built into the experience.", icon: <Fingerprint className="text-primary w-8 h-8" />, color: "bg-primary-container/20" },
+              { title: "Vet Access", desc: "Connect with the right veterinary care through clinic, home-visit, and video consultations.", icon: <Stethoscope className="text-tertiary w-8 h-8" />, color: "bg-tertiary-container/20" },
+              { title: "Pet Care Simplified", desc: "Manage everyday care, essentials, records, and wellness from one connected platform.", icon: <Sparkles className="text-secondary w-8 h-8" />, color: "bg-secondary-container/20" }
             ].map((feature, i) => (
               <motion.div 
                 key={i}
@@ -150,14 +150,16 @@ export default function Home() {
       </section>
 
       {/* Demo Pets Section */}
-      <section className="py-24 max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+      <section className="pt-16 sm:pt-24 pb-6 sm:pb-16 md:pb-24 max-w-7xl mx-auto px-6">
+        <div className="flex flex-col md:flex-row justify-between items-end mb-8 sm:mb-16 gap-6">
           <div>
             <h2 className="text-4xl font-extrabold font-headline tracking-tight mb-4">The Sruvo Family</h2>
             <p className="text-on-surface-variant">Meet some of the beautiful souls currently on our platform.</p>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div 
+          className="flex md:grid md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 pt-1 px-6 -mx-6 md:mx-0 md:px-0 no-scrollbar scroll-smooth"
+        >
           {[
             { name: "Milo", breed: "British Shorthair • 3 Years Old", tags: ["Active", "Healthy"], image: "https://lh3.googleusercontent.com/d/18IjJDvVbfF2eA1v7AR5i7d46KBmz3ZY8", seed: "cat1" },
             { name: "Cooper", breed: "Golden Retriever • 1 Year Old", tags: ["Friendly", "Vaccinated"], image: "https://lh3.googleusercontent.com/d/1D-9VcuzntZZzMTb5aSKh3HJ6cdqEKbEH", seed: "dog1" },
@@ -166,9 +168,9 @@ export default function Home() {
             <motion.div 
               key={i}
               whileHover={{ y: -5 }}
-              className="glass-card relative z-10 rounded-[2.5rem] overflow-hidden border border-white/50 shadow-xl group cursor-pointer will-change-transform portrait-container"
+              className="glass-card relative z-10 rounded-[2.5rem] overflow-hidden border border-white/50 shadow-xl group cursor-pointer will-change-transform portrait-container w-[76vw] sm:w-[80vw] max-w-[310px] shrink-0 snap-center md:w-auto md:max-w-none md:shrink"
             >
-              <div className="relative overflow-hidden h-80">
+              <div className="relative overflow-hidden h-56 sm:h-64 md:h-80">
                 <img 
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out" 
                   alt={pet.name}
@@ -181,11 +183,11 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              <div className="p-8">
+              <div className="p-5 sm:p-6 md:p-8">
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-2xl font-bold font-headline">{pet.name}</h4>
                 </div>
-                <p className="text-on-surface-variant mb-6">{pet.breed}</p>
+                <p className="text-on-surface-variant mb-4 md:mb-6">{pet.breed}</p>
                 <div className="flex gap-2">
                   {pet.tags.map(tag => (
                     <span key={tag} className="px-3 py-1 bg-surface-container-low rounded-full text-xs text-on-surface-variant">{tag}</span>
@@ -198,9 +200,10 @@ export default function Home() {
       </section>
 
       {/* Product UI Preview */}
-      <section className="py-24 bg-surface relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 mb-16">
-          <h2 className="text-4xl font-extrabold font-headline tracking-tight text-center">Seamless Experience</h2>
+      <section className="pt-6 sm:pt-16 md:pt-24 pb-16 sm:pb-24 bg-surface relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 mb-8 sm:mb-16 text-center">
+          <h2 className="text-4xl font-extrabold font-headline mb-4 tracking-tight text-center">Seamless Experience</h2>
+          <p className="text-on-surface-variant max-w-2xl mx-auto leading-relaxed">See how Sruvo brings pet care into one connected experience.</p>
         </div>
         <div className="flex gap-8 overflow-x-auto pb-12 px-[10%] snap-x no-scrollbar">
           {[

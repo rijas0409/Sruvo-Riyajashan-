@@ -16,11 +16,11 @@ dotenv.config();
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseKey) {
-  console.error("Supabase credentials missing in environment vars.");
-}
-
-const supabase = createClient(supabaseUrl || "", supabaseKey || "");
+// Safe fallback client to avoid server startup issues when env vars are not set
+const supabase = createClient(
+  supabaseUrl || "https://placeholder-project.supabase.co", 
+  supabaseKey || "placeholder-key"
+);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,7 +37,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Test Route to verify API is working
+// Test Route to verify API is working and inspect environment variables
 app.get("/api/test", (req, res) => {
   res.json({ 
     status: "ok", 
@@ -46,6 +46,9 @@ app.get("/api/test", (req, res) => {
       GMAIL_USER: !!process.env.GMAIL_USER,
       GMAIL_APP_PASSWORD: !!process.env.GMAIL_APP_PASSWORD,
       RESEND_API_KEY: !!process.env.RESEND_API_KEY,
+      SUPABASE_URL: !!(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL),
+      SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+      SUPABASE_ANON_KEY: !!(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY),
       NODE_ENV: process.env.NODE_ENV
     }
   });

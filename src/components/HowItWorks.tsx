@@ -17,7 +17,7 @@ export default function HowItWorks() {
   return (
     <div className="selection:bg-primary/20 relative overflow-x-hidden">
       {/* Hero Section */}
-      <header className="pt-32 pb-20 px-8">
+      <header className="pt-32 pb-20 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto text-center">
           <motion.span 
             initial={{ opacity: 0, y: 10 }}
@@ -30,10 +30,10 @@ export default function HowItWorks() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-headline text-5xl md:text-7xl font-extrabold text-on-surface tracking-tight mb-8 leading-[1.1]"
+            className="text-[34px] sm:text-[46px] md:text-[58px] lg:text-[70px] font-extrabold font-headline leading-[1.1] mb-8 tracking-tighter text-on-surface"
           >
-            Your Pet's Wellness, <br/>
-            <span className="bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">Simplified.</span>
+            <span className="block">Your Pet's Wellness,</span>
+            <span className="block bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">Simplified.</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}

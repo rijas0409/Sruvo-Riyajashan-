@@ -218,7 +218,7 @@ export default function ForVets() {
       </section>
 
       {/* Demo Vets Profiles */}
-      <section id="verified-partners" className="py-24 px-8">
+      <section id="verified-partners" className="py-24 px-6 sm:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="flex justify-between items-end mb-16">
             <div className="space-y-4">
@@ -226,7 +226,7 @@ export default function ForVets() {
               <h3 className="text-4xl md:text-5xl font-headline font-extrabold">Meet our verified partners.</h3>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-4 pt-1 px-6 -mx-6 sm:mx-0 sm:px-0 no-scrollbar scroll-smooth">
             {[
               { 
                 name: "Dr. Arjun Narang", 
@@ -258,7 +258,7 @@ export default function ForVets() {
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.1 }}
-                className="group bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 portrait-container"
+                className="group bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 portrait-container w-[76vw] max-w-[300px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink"
               >
                 <div 
                   className="relative h-64 overflow-hidden cursor-pointer"

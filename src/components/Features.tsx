@@ -31,10 +31,10 @@ export default function Features() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-5xl md:text-7xl font-headline font-extrabold text-on-surface tracking-tighter leading-tight mb-6"
+            className="text-[34px] sm:text-[46px] md:text-[58px] lg:text-[70px] font-extrabold font-headline leading-[1.1] mb-6 tracking-tighter text-on-surface"
           >
-            One platform. <br/>
-            <span className="bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">Limitless potential.</span>
+            <span className="block">One platform.</span>
+            <span className="block bg-gradient-to-r from-[#FF6A88] to-[#A76DFF] bg-clip-text text-transparent">Limitless potential.</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
@@ -176,7 +176,7 @@ export default function Features() {
             </div>
           </motion.div>
 
-          {/* Pet Profiles - Large Bottom Card */}
+          {/* Pet Passport - Large Bottom Card */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -186,32 +186,34 @@ export default function Features() {
             <div className="relative rounded-[2.5rem] overflow-hidden glass-card p-4 shadow-2xl transition-transform duration-500 ease-out group-hover:-translate-y-4">
               <div className="p-4 md:p-12 h-full flex flex-col md:flex-row items-center gap-12">
                 <div className="md:w-1/2">
-                  <div className="w-14 h-14 rounded-2xl bg-tertiary-container flex items-center justify-center text-tertiary mb-8">
+                  <div className="w-14 h-14 rounded-2xl bg-tertiary-container flex items-center justify-center text-tertiary mb-8 shadow-sm">
                     <Fingerprint className="w-8 h-8" />
                   </div>
-                  <h3 className="text-4xl font-headline font-bold mb-6">Digital Health Vault</h3>
+                  <h3 className="text-4xl font-headline font-bold mb-6">Pet Passport</h3>
                   <p className="text-on-surface-variant text-lg leading-relaxed mb-8">
-                    A centralized, secure home for your pet's entire life story. Vaccination records, genetic mapping, and activity logs—all accessible with a single tap.
+                    Keep your pet's vaccinations, medical records, consultations, prescriptions, and care history connected in one place.
                   </p>
                   <ul className="space-y-4">
                     <li className="flex items-center gap-4 text-on-surface">
                       <CheckCircle2 className="text-tertiary w-6 h-6 fill-current" />
-                      <span className="font-medium">Blockchain-verified records</span>
+                      <span className="font-medium">Secure digital health records</span>
                     </li>
                     <li className="flex items-center gap-4 text-on-surface">
                       <CheckCircle2 className="text-tertiary w-6 h-6 fill-current" />
-                      <span className="font-medium">Instant veterinary data sharing</span>
+                      <span className="font-medium">Share health records with ease</span>
                     </li>
                   </ul>
                 </div>
-                <div className="md:w-1/2 w-full aspect-video rounded-3xl overflow-hidden relative shadow-2xl portrait-container">
-                  <img 
-                    alt="Pet Profile Interface" 
-                    className="w-full h-full object-cover" 
-                    src="https://lh3.googleusercontent.com/d/18YlDZpE-U6ILpidQNZPOHAb0V8tJ60zT"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-primary/20 to-transparent pointer-events-none"></div>
+                
+                {/* Pet Passport Image from uploaded asset */}
+                <div className="md:w-1/2 w-full flex items-center justify-center">
+                  <div className="relative w-full max-w-[460px] rounded-3xl overflow-hidden shadow-2xl border border-purple-100/60 bg-gradient-to-br from-[#EDE9FE]/40 via-white to-[#FCE7F3]/30 p-2 sm:p-4 group-hover:shadow-purple-500/10 transition-all duration-500">
+                    <img 
+                      src="/file_00000000723c8208937bb0711d5aa1cd.png" 
+                      alt="Pet Passport - Sruvo Digital Health Records" 
+                      className="w-full h-auto object-contain rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-[1.01]"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
